@@ -168,7 +168,7 @@ body{height:100vh;height:100dvh}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="스토리 1~8장 비행 화면"></canvas>
- <div id="panel"><div class="loading">v010 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v011 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -302,7 +302,7 @@ for(const [i,pl] of PLANES.entries()){
 }
 const poses=['','Left15','Right15','Left30','Right30']
 const linked=(pl,id=BOSS_ORDER[stage-1])=>pl.pilot.link===id
-const WAVE_END=78,WAVE_LIMIT=82
+const WAVE_END=57.6,WAVE_LIMIT=62.4,FIRST_WAVE=1.6
 
 </script>
 <script>
@@ -877,13 +877,14 @@ function topHud(){
    const e=enemies.find(o=>o.art===key&&alive(o)),x=51+201*i,ratio=e?e.hp/e.max:0
    const color=e?(i?'#ffab84':'#95eaff'):'#a4a5af'
    letter(i?'해':'달',x,111,17,color)
+   if(e?.enraged)letter('분노',x+28,111,15,'#ff8369')
    letter(e?Math.ceil(ratio*100)+'%':'격추',x+176,111,15,color,'right')
    box(x,124,176,11,5,e?'#090d1c':'#545461')
    if(e)box(x,124,176*ratio,11,5,grad(124,11,i?['#ffdd97','#ff633b','#ac1c35']:['#ebffff','#52bfff','#3454d4']))
   }
  }else if(boss){
  c.save();c.globalAlpha=clamp((p.y-113)/63,.18,1)
- plate(42,88,396,64,true);letter(boss.armored?'포탑 '+enemies.filter(e=>e.type==='turret'&&alive(e)).length:'BOSS',73,111,14,'#ffc27f');letter(stageBossName(),240,111,16,'#fff0c2','center');letter(boss.armored?'장갑':Math.ceil(boss.hp*100/boss.max)+'%',407,111,14,'#ffd8cd','right');
+ plate(42,88,396,64,true);letter(boss.armored?'포탑 '+enemies.filter(e=>e.type==='turret'&&alive(e)).length:boss.late?'◆ 격노':stage===8?'노출':'BOSS',73,111,14,boss.late?'#ff8771':'#ffc27f');letter(stageBossName(),240,111,16,'#fff0c2','center');letter(boss.armored?'장갑':Math.ceil(boss.hp*100/boss.max)+'%',407,111,14,'#ffd8cd','right');
  box(71,124,338,12,5,'#0c0d18');box(72,125,336*Math.ceil(boss.hp*100/boss.max)/100,10,4,boss.armored?'#899eb7':grad(125,10,['#ffce91','#ff4a43','#cb1338']));box(239,123,2,14,0,'#fff3cfaa')
  c.restore()
  }else{box(20,89,440,5,2,'#292136');box(20,89,440*Math.min(WAVE_END,elapsed)/WAVE_END,5,2,'#ffb750')}
@@ -893,10 +894,12 @@ function topHud(){
 function flightRadio(){
  notice.classList.remove('under-radio')
  if(mode==='between'||approach||difficulty===2||personal()||!inFlight())return
- const reply=!!boss,t=reply?boss.age:elapsed-75.1,limit=reply?2.55:WAVE_LIMIT-75.1
+ const reply=!!boss,t=reply?boss.age:elapsed-(WAVE_END-2.9),limit=reply?2.55:WAVE_LIMIT-WAVE_END+2.9
  if(t<0||t>=limit)return
  const top=reply?157:99
- const y=p.y<top+98?H-266:top
+ let y=p.y<top+98?H-266:top
+ if(reply&&y===top&&enemies.some(e=>e.escort&&Math.abs(e.y-top-33)<64)&&p.y>H-166&&!boss.cue)y=H-266
+ if(boss?.cue&&Math.abs(y+33-phaseBandY())<78)y=top
  if(red.some(b=>b.y>y-12&&b.y<y+76))return
  notice.classList.toggle('under-radio',reply&&y===top)
  c.save();c.globalAlpha=clamp(Math.min(t*8,(limit-t)*6),0,1)
@@ -945,6 +948,40 @@ function drawWarning(){
  c.strokeStyle=c.fillStyle;c.lineWidth=compact?.4:1.8;c.strokeText(title,240,ty,454)
  c.fillText(title,240,ty,454)
  if(!compact)letter(stageBossName()+' 접근 중',240,27,18,'#fff1d9','center',440)
+ c.restore()
+}
+
+// Combat-time feedback, below hostile fire and danger markers.
+function drawPhase(q){
+ const blue=stage===8,ink=blue?'#67e5ff':'#ff4758'
+ const title=blue?'장갑 붕괴':stage===2?'분노':'격노'
+ const detail=blue?'폭풍눈의 중심부가 드러났어요':stage===2?'남은 전투기가 빨라져요':currentStage().short+'의 공격이 거세져요'
+ const y=phaseBandY()
+ c.save();c.translate(0,y)
+ c.globalAlpha=clamp((q.duration-q.age)*6,0,1)
+ box(0,-42,480,84,0,grad(-42,84,blue?['#071635ed','#0b4772f5','#071635ed']:['#39071cec','#86162af2','#39071cec']))
+ for(const sign of [-1,1]){
+  const top=sign===1?36:-42,dx=reduced?0:sign*(q.age*54%30)
+  for(let i=-1;i<18;i++){
+   const x=i*30+dx
+   poly([[x,top],[x+14,top],[x+20,top+6],[x+6,top+6]],ink)
+  }
+  beam(0,sign*35,480,sign*35,blue?'#a5f5ff':'#ffbb86',1)
+ }
+ letter(title,240,-11,31,blue?'#bcffff':'#ffddba','center')
+ letter(detail,240,19,17,'#fff8ea','center')
+ c.restore()
+}
+function phaseSparks(q){
+ if(q.age>=.72)return
+ const blue=stage===8,t=q.age/.72
+ c.save();c.translate(q.x,q.y);c.globalAlpha=(1-t)*(reduced?.55:1)
+ pulseRing(0,0,36+(reduced?94:265)*ease(t),blue?'#64eaff':'#ff324b',7-5*t)
+ for(let i=0;i<16;i++){
+  c.rotate(pi/8)
+  const r=(i%3+2)*(14+t*(reduced?10:33))
+  beam(r,0,r+24*(1-t),0,i%2?'#fff7cb':blue?'#59ceff':'#ff6746',3)
+ }
  c.restore()
 }
 
@@ -1060,7 +1097,7 @@ function pickup(it){
   p.sub=it.k;p.timer=12;p.aux=0
  }
  if(bonus)addScore(bonus)
- toast(names[it.k]+(bonus?' +'+Math.round(bonus*D.points):' +'),.72)
+ pickupLabels.push({x:it.x,y:it.y,life:.72,text:names[it.k]+(bonus?' +'+Math.round(bonus*D.points):' +')})
  tone(692,.18,.08,1300);it.dead=true
 }
 
@@ -1082,27 +1119,37 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 let mode='loading',paused=false,D,p,boss,enemies,shots,red,items,effects,score,elapsed,nextWave,stageTime,kills,clock=0
 let net,storm,noticeTime,shake,finishTime,chapter,scene,sceneTime,layerTime=0
 const keys=new Set()
+let escortClock=1,pickupLabels=[]
 let approach=null
 let drag=null,nextId=0,pattern=0,delayed=[]
 function reset(){
  D=levels[difficulty]
  const maxHp=Math.max(2,P.hp+[2,0,-1][difficulty])
  p={x:240,y:H-140,continues:0,recovery:0,passIds:[],maxHp,hp:maxHp,owl:.5,power:1,bombs:D.bombs,spent:false,inv:2,shield:0,cd:0,timer:0,sub:'',bank:0,aux:0}
- score=elapsed=stageTime=kills=shake=nextWave=noticeTime=0
+ score=elapsed=stageTime=kills=shake=noticeTime=0;nextWave=FIRST_WAVE
  paused=false;nextId=pattern=0
  wipe()
 }
-function wipe(){
+function wipe({keepFlight=false,keepInput=false}={}){
+ escortClock=1
+ if(!keepFlight){items=[];pickupLabels=[]}
+ if(!keepInput){keys.clear();drag=null}
  approach=null;boss=net=storm=null;delayed=[]
- enemies=[];shots=[];red=[];effects=[];items=[]
- keys.clear();drag=null;notice.textContent=''
+ enemies=[];shots=[];red=[];effects=[]
+ notice.textContent='';noticeTime=0
 }
 function beginFight(){
  mode='wave'
- toast(stage===1?'STAGE  1   ·   구름바다':'STAGE '+stage+' · 요격 작전 · '+({sky:'노을',midnight:'한밤',dawn:'새벽',squall:'폭풍'})[currentStage().sky]+' 하늘',1.7)
  refresh()
 }
+function stageLabel(){
+ return stage===1?'STAGE  1   ·   구름바다':'STAGE '+stage+' · 요격 작전 · '+({sky:'노을',midnight:'한밤',dawn:'새벽',squall:'폭풍'})[currentStage().sky]+' 하늘'
+}
 // The warning belongs to the wave. Age zero is an active, resumable warning.
+function closeWave(){
+ if(stage===1&&!whaleImages.every(k=>im[k]))prepare(whaleImages,startWarning)
+ else startWarning()
+}
 function startWarning(){
  if(mode!=='wave'||approach||boss)return
  enemies=[];delayed=[];red=[]
@@ -1139,19 +1186,20 @@ function effect(k,x,y,w,life,vx=0,vy=0,angle=0){
  effects.push({k,x,y,w,life,max:life,vx,vy,angle})
 }
 function spawn(type,x,y=-40,phase=0){
+ if(type==='heavy'&&!boss&&elapsed>=WAVE_END-3-1e-8)type='scout'
  const [hp,r,points,drop,w]=types[type],max=Math.ceil(hp*1.55*D.life)
  enemies.push({uid:++nextId,type,x,y,base:x,start:y,r,w,hp:max,max,points,drop,age:0,phase,cd:rand(.7,1.3),flash:0})
 }
 function wave(){
- if(elapsed>=48){
+ if(elapsed>=35.45){
   const side=pattern++%2===0?1:-1
   const x=240-side*123
-  if(elapsed<64){
+  if(elapsed<47.26){
    for(let i=0;i<3;i++)spawn('scout',x,-32-i*49,i*.68)
    spawn('gun',480-x,-72)
    delayed.push({at:elapsed+.68,type:'diver',x:x+side*27})
-  }else if(elapsed<74&&side===1)spawn('heavy',x,-44)
-  else for(let i=0;i<(elapsed<74?4:3);i++)spawn('scout',x,-32-48*i,i*.72)
+  }else if(elapsed<54.65&&side===1)spawn('heavy',x,-44)
+  else for(let i=0;i<(elapsed<54.65?4:3);i++)spawn('scout',x,-32-48*i,i*.72)
   nextWave+=rand(1.3,2.1)*D.gap
   return
  }
@@ -1183,6 +1231,38 @@ function ring(x,y,n,s,a=0){
 function alive(e){return !e.dead&&e.hp>0}
 function untargetable(e){return e.armored||e.arrived===false||e.minion&&e.age<.55}
 function onField(e,dy=0){return alive(e)&&!untargetable(e)&&e.x>=0&&e.x<480&&e.y>=0&&e.y+dy<H}
+// One clock for the entire encounter, including twins and detachable turrets.
+function launchEscorts(dt){
+ if(!boss||!alive(boss))return
+ escortClock=Math.max(0,escortClock-dt)
+ if(escortClock>1e-8)return
+ if(boss.x<0||boss.x>480||boss.y<0||boss.y>=H)return
+ const free=11-enemies.filter(e=>e.escort&&alive(e)).length
+ if(free<=0)return
+ const count=Math.min(free,stage===4?4:stage>=5?6:5)
+ const side=Math.random()<.5?-1:1
+ const x=clamp(boss.x+side*rand(110,170),60,420),freq=rand(1.8,2.8)
+ for(let i=0;i<count;i++){
+  spawn('scout',x,-30-40*i,i*.5)
+  Object.assign(enemies.at(-1),{escort:true,amp:rand(20,45),freq,vy:135+4*(stage-1)})
+ }
+ escortClock=stage===4?4.7:3.5-.1*(stage-1)
+}
+// Keep the active ribbon clear of the cockpit and controls.
+function phaseBandY(){
+ return Math.abs(p.y-(H-266))<94?H-439:H-266
+}
+function flyEscort(e,dt){
+ e.y+=dt*e.vy
+ e.x=e.base+e.amp*Math.sin(e.age*e.freq+e.phase)
+ if((e.cd-=dt*[.65,1,1.3][difficulty])>0)return
+ if(!boss||!alive(boss)||!onField(e,9)||e.y<185||e.x<31||e.x>449||e.y>=p.y-60||e.y>=H*.6)return
+ // Avoid the whole incoming radio strip, including the wing tips.
+ if(difficulty!==2&&!personal()&&boss.age<2.55&&e.y<254)return
+ if(boss.cue&&Math.abs(e.y-phaseBandY())<74)return
+ aim(e.x,e.y+9,1,170)
+ e.cd=rand(2.8,4.8)
+}
 function flyEnemy(e,dt){
  if(!alive(e))return
  e.age+=dt;e.flash=Math.max(0,e.flash-dt)
@@ -1190,7 +1270,8 @@ function flyEnemy(e,dt){
  if(e.type==='twin'){flyTwin(e,dt);return}
  if(e===boss){flyWhale(e,dt);return}
  const t=e.age
- if(e.type==='scout'){
+ if(e.escort)flyEscort(e,dt)
+ else if(e.type==='scout'){
   e.y+=dt*148
   e.x=e.minion?e.base+e.side*44*Math.sin(Math.min(t,.55)*2.6)+29*Math.sin(t*3)*ease(t-.55):e.path?patrolX(e):e.cross?240+e.cross*144*Math.cos(pi*clamp((e.y-60)/340,0,1)):e.base+68*Math.sin(t*2.2+e.phase)
   if(!e.fired&&(!e.minion||e.age>=.55)&&e.y>133&&Math.random()<dt*.88){
@@ -1233,22 +1314,42 @@ function flyWhale(b,dt){
  if((b.reinforce-=dt)<=0){
   const left=b.x>240
   if(late)spawn('escort',left?67:413)
-  else for(let i=0;i<3;i++)spawn('scout',left?83:397,-40-58*i,i)
   b.reinforce=late?13:10
  }
+}
+function signalPhase(e){
+ const blue=stage===8
+ e.cue={age:0,duration:blue?1.8:stage===2?1.6:1.7,x:e.x,y:e.y}
+ red=[]
+ shake=.26
+ tone(blue?260:164,.48,.09,blue?660:43,'triangle')
+ pulse('heavy',2)
+}
+function resolvePhase(){
+ if(!boss||!alive(boss)||stage===8)return
+ if(stage===2){
+  if(!boss.announce)return
+  boss.announce=false
+  const {x,y}=boss.reward
+  items.push({k:'P',x:x-29,y},{k:'H',x:x+29,y})
+  delete boss.reward
+ }else{
+  if(boss.late||boss.hp>boss.max*.5)return
+  boss.late=true
+  const x=clamp(boss.x,90,390),y=clamp(boss.y+36,180,H-150)
+  items.push({k:'P',x:x-70,y},{k:'H',x:x+70,y})
+ }
+ signalPhase(boss)
 }
 function hit(e,n,x,y,bySkill=false){
  if(e.dead||untargetable(e)||e.type==='twin'&&e.age<1.81)return
  e.hp-=n;e.flash=.05
  if(x!==undefined)effect('spark',x,y,rand(32,56),.13)
  if(e.type==='whale'){
-  for(const f of [.67,.5,.33])if(e.hp<=f*e.max&&e.hp+n>f*e.max){
-   if(f===.5){toast('구름고래  ·  2단계');tone(252,.45,.1,65)}
-   else{
+  for(const f of [.67,.33])if(e.hp<=f*e.max&&e.hp+n>f*e.max){
     const side=f>.5?-1:1
     for(let i=0;i<7;i++)effect('shard',e.x+side*54,e.y,rand(25,58),.82,side*rand(10,145),rand(35,201),i)
     shake=.18
-   }
   }
  }
  if(e.hp>0)return
@@ -1314,12 +1415,30 @@ function chooseRevival(resume){
 function finish(result,x,y){
  if(!inFlight())return
  if(result==='victory'&&stage===1)beginWreck(x,y)
- mode=result;finishTime=0;shake=.45;shots=[];red=[];items=[];net=storm=null
+ // Commit loot before any asynchronous ending or next-chapter load.
+ items=items.filter(it=>!it.dead)
+ if(stage<stages.length){
+  const x=clamp(wreck.x,115,365),y=clamp(wreck.y,190,H-345)
+  for(const [i,k] of ['P','H','B','MLS'[Math.floor(rand(0,3))]].entries())
+   items.push({k,x:x+(i-1.5)*66,y:y-30*(i%2)})
+ }else items=[]
+ mode=result;finishTime=0;shake=.45;shots=[];red=[];delayed=[];net=storm=boss=null;pickupLabels=[]
  notice.textContent='';drag=null;keys.clear()
  if(stage===stages.length)saveBest()
  refresh()
 }
 function inFlight(){return mode==='wave'||mode==='boss'||mode==='between'}
+function fitFlight(oldHeight){
+ if(H===oldHeight)return
+ const oldY=p.y
+ p.y=clamp(oldY+H-oldHeight,flightTop(),H-30)
+ // Keep distances to nearby loot. Compress only the far stretch on shorter screens.
+ for(const it of items){
+  const dy=it.y-oldY
+  const near=Math.min(120,p.y-64,oldY-64)
+  it.y=dy< -near&&p.y<oldY?it.y*(p.y-near)/(oldY-near):p.y+dy
+ }
+}
 function flightTop(){
  return boss?113+63*Math.min(1,boss.age/.35):113
 }
@@ -1373,29 +1492,37 @@ function update(dt){
   return
  }
  layerTime+=dt;stageTime+=dt
+ if(pickupLabels.length)pickupLabels=pickupLabels.filter(l=>(l.life-=dt)>0)
  if((noticeTime-=dt)<=0&&notice.textContent)notice.textContent=''
  if(mode==='between'){
-  moveItems(dt);clearStep(dt);return
+  clearStep(dt);return
  }
  const warningAtStart=approach
  if(!boss&&!approach){
   elapsed=Math.min(WAVE_LIMIT,elapsed+dt)
-  if(elapsed<WAVE_END){
-   if(elapsed>=nextWave){if(stage===1)wave();else if(stage===2)nightWave();else patrolWave()}
+  if(elapsed<WAVE_END-1e-8){
+   if(elapsed>=nextWave-1e-8){if(stage===1)wave();else if(stage===2)nightWave();else patrolWave()}
    while(delayed.length&&elapsed>=delayed[0].at){
     const d=delayed.shift();spawn(d.type,d.x)
    }
+  }else{
+   elapsed=Math.max(elapsed,WAVE_END);delayed=[]
+   if(elapsed>=WAVE_LIMIT-1e-8||!enemies.some(alive)){
+    closeWave()
+    if(waiting)return
+   }
   }
-  if(stage===1)for(const t of [10,25])if(elapsed>=t&&elapsed-dt<t)items.push({k:'P',x:clamp(p.x,64,416),y:94})
-  if(elapsed>=WAVE_LIMIT-1e-8||elapsed>=WAVE_END-1e-8&&!enemies.some(alive)){
-   if(stage===1&&!whaleImages.every(k=>im[k])){prepare(whaleImages,startWarning);return}
-   startWarning()
+  if(stage===1)for(const t of [10,25])if(elapsed>=t-1e-8&&elapsed-dt<t-1e-8&&(p.supplied||0)<t){
+   p.supplied=t;items.push({k:'P',x:clamp(p.x,64,416),y:94})
   }
  }
+ if(boss?.cue&&(boss.cue.age+=dt)>=boss.cue.duration-1e-8)delete boss.cue
+ resolvePhase()
  const previousY=p.y
  motion(dt)
  if(!inFlight())return
  for(const e of enemies)if(alive(e))flyEnemy(e,dt)
+ launchEscorts(dt)
  // Ease out of contact caused by the descending hull, without granting invulnerability.
  if(boss?.entering){
   // Allow room for the nose and wings as well as the small blue hit point.
@@ -1409,9 +1536,7 @@ function update(dt){
  moveShots(dt)
  if(!inFlight())return
  // Compact only after piercing, splash and scheduled damage have resolved.
- if(boss?.announce){
-  boss.announce=false;toast('분노 · 남은 전투기가 빨라져요',1.65)
- }
+ resolvePhase()
  if(enemies.some(e=>!alive(e)))enemies=enemies.filter(alive)
  moveItems(dt)
  for(const b of red){
@@ -1432,6 +1557,7 @@ function update(dt){
  if(p.passIds?.length)p.passIds=p.passIds.filter(id=>enemies.some(e=>e.uid===id&&contact(e)))
  if(boss?.zones){hazards(dt);if(!inFlight())return}
  if(p.inv<=0&&enemies.some(e=>contact(e)&&!p.passIds?.includes(e.uid)))hurt()
+ if(mode==='wave'&&!approach&&elapsed>=WAVE_END&&!enemies.length)closeWave()
  if(approach){
   if(Math.abs(p.y-H*.38)<56+flightSize()*.52)approach.lower=true
   // The boss is created after the last warning step, with age and attack clocks untouched.
@@ -2091,8 +2217,7 @@ function fieldArt(){
  if(stage===1&&mode==='victory')drawWreck()
  if(stage===1&&mode==='radio')finishOverlay()
  if(stage===1&&ending&&!personal())driftingDebris()
- for(const e of enemies)if(!e.dead)drawEnemy(e)
- if(boss?.zones)drawZones(boss)
+ for(const e of enemies)if(!e.dead&&!e.escort)drawEnemy(e)
  if(p.sub==='L'&&inFlight()&&mode!=='between'){
   const r=10+p.power*2
   box(p.x-r,0,2*r,p.y,0,'#49dfff77')
@@ -2116,18 +2241,37 @@ function fieldArt(){
   c.restore()
  }
  if(inFlight())sortieOverlay()
+ for(const e of enemies)if(e.escort&&alive(e))drawEnemy(e)
+ if(boss?.cue){phaseSparks(boss.cue);drawPhase(boss.cue)}
+ if(boss?.action==='warn')drawDashTarget(boss)
+ if(boss?.zones)drawZones(boss)
  if(approach)drawWarning()
  if(mode==='between'){
-  c.save();c.globalAlpha=Math.min(1,clearAge*6,(CLEAR_TIME-clearAge)*4)
+  c.save();c.globalAlpha=Math.min(1,clearAge*6,(CLEAR_TIME-clearAge)/.4)
   box(0,105,480,74,0,grad(105,74,['#0a173800','#0a1738ee','#0a1738ee','#0a173800']))
   letter('STAGE CLEAR  ·  '+currentStage().short+' 격파',240,142,23,'#ffe1a4','center')
   c.restore()
  }
+ if(mode==='wave'&&elapsed<FIRST_WAVE&&!approach){
+  c.save();c.globalAlpha=clamp((FIRST_WAVE-elapsed)*4,0,1)
+  box(72,109,336,36,14,'#081630d9')
+  letter(stageLabel(),240,127,17,'#ffdc98','center',312)
+  c.restore()
+ }
+ for(const l of pickupLabels){
+  c.save();c.globalAlpha=Math.min(1,l.life*4)
+  let y=Math.max(boss?166:110,l.y-48-40*(.72-l.life))
+  if(boss?.cue&&Math.abs(y-phaseBandY())<57)y=phaseBandY()+Math.sign(l.y-phaseBandY()||1)*57
+  const x=clamp(l.x,69,411)
+  c.lineWidth=3;c.strokeStyle='#17152c';c.font='bold 16px "Malgun Gothic",sans-serif'
+  c.textAlign='center';c.textBaseline='middle';c.strokeText(l.text,x,y,136)
+  letter(l.text,x,y,16,'#fff1a1','center',136)
+  c.restore()
+ }
  if(p.hp>0){
-  const exit=ending&&!personal()?clamp((finishTime-1.45)/.75,0,1):0
   const size=ending?75+((wreck.size||75)-75)*(1-ease(finishTime/.32)):flightSize()
   if(!ending&&size>75)planeLight(size)
-  plane(p.x,p.y+(Math.min(p.y,H*.37)-p.y)*exit*exit,size,p.bank,!ending&&size<=75&&p.inv>0&&p.shield<=0?.72+.21*Math.sin(clock*26):1)
+  plane(p.x,p.y,size,p.bank,!ending&&size<=75&&p.inv>0&&p.shield<=0?.72+.21*Math.sin(clock*26):1)
   if(!ending){
   if(p.shield>0){
    const blink=p.recovery>0?.61+.31*Math.cos(3*pi*p.recovery*(4-p.recovery*.55)):Math.min(.94,p.shield*2)
@@ -2147,11 +2291,14 @@ function fieldArt(){
   if(f.k==='bolt')arcLine(f.x+f.angle,0,f.x,f.y)
   else sprite(f.k,f.x,f.y,f.w*(f.k==='shard'?1:1.24-.47*a),Math.min(1,a*2),f.k==='shard'?f.angle+8*a:0)
  }
+ c.save()
+ if(ending)c.globalAlpha=ease((finishTime-1.04)/.53)
  for(const it of items){
   const col={P:'#ffba60',B:'#dd8bff',H:'#89f8aa',S:'#7fe9ff',M:'#7fe9ff',L:'#7fe9ff'}[it.k]
   dot(it.x,it.y,16,'#162037');dot(it.x,it.y,14,col);dot(it.x,it.y,12,'#172644')
   letter(it.k,it.x,it.y+.5,17,col,'center')
  }
+ c.restore()
  for(const b of red){
   const {x,y,r}=b
   dot(x,y,r+5,'#ff283649');dot(x,y,r+1.6,'#8b0f36');dot(x,y,r+.4,'#ff2940')
@@ -2238,7 +2385,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE 0'+stage+' · v010</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE 0'+stage+' · v011</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -2398,7 +2545,7 @@ function cleanFlight(s){
 function savedFlight(slot='flight'){
  try{
   const s=JSON.parse(read(slot))
-  if(s?.version!==4||!PLANES.some(q=>q.id===s.id)||![0,1,2].includes(s.d)||
+  if(![4,5].includes(s?.version)||!PLANES.some(q=>q.id===s.id)||![0,1,2].includes(s.d)||
    !['wave','boss'].includes(s.mode)||!s.p||s.p.hp<=0||
    ![s.p.x,s.p.y,s.p.hp,s.p.power,s.height,s.stageTime,s.elapsed,s.nextId,s.score,s.kills].every(Number.isFinite)||
    ![s.enemies,s.items,s.shots,s.red,s.delayed].every(Array.isArray)||
@@ -2426,11 +2573,23 @@ function savedFlight(slot='flight'){
   }
   if(s.approach!=null&&(s.mode!=='wave'||!Number.isFinite(s.approach.age)||
     s.approach.age<0||s.approach.age>=WARNING_SECONDS||typeof s.approach.lower!=='boolean'))return null
+  if(s.version===4){
+   // Convert a copy only. The old slot remains usable by v010 until explicitly replaced.
+   if(s.mode==='wave'&&!s.approach){
+    const old=s.elapsed
+    if(s.stage===1)s.p.supplied=old>=25?25:old>=10?10:0
+    s.elapsed=old<78?old*WAVE_END/78:WAVE_END+(Math.min(82,old)-78)*(WAVE_LIMIT-WAVE_END)/4
+    s.nextWave=Math.max(FIRST_WAVE,s.elapsed+Math.max(0,s.nextWave-old))
+    for(const d of s.delayed)d.at=s.elapsed+Math.max(0,d.at-old)
+   }
+   if(live.length&&![2,8].includes(s.stage)&&live[0].hp<=live[0].max*.5)live[0].late=true
+   s.version=5;s.escortClock=1
+  }
   return cleanFlight(s)
  }catch{return null}
 }
 function flightData(){
- return cleanFlight({version:4,stage,id:P.id,d:difficulty,mode,height:H,approach,
+ return cleanFlight({version:5,escortClock,stage,id:P.id,d:difficulty,mode,height:H,approach,
   p,elapsed,stageTime,nextWave,nextId,kills,pattern,delayed,score,enemies,items,shots,red,net,storm,layerTime})
 }
 function suspendFlight(){
@@ -2442,12 +2601,13 @@ function suspendFlight(){
 function restoreFlight(s,checkpoint=false){
  stage=s.stage??1
  ;({mode,p,elapsed,stageTime,nextWave,nextId,kills,pattern,delayed,score,enemies,items,shots,red,net,storm,layerTime}=s)
+ escortClock=s.escortClock??1
  approach=s.approach??null
  p.continues=Number.isSafeInteger(p.continues)&&p.continues>=0?p.continues:0
  p.recovery??=0;p.passIds??=[]
  boss=enemies.find(isBoss)||null
  if(boss?.type==='whale')boss.w=Math.min(395,H*.437)
- p.y=clamp(p.y+H-s.height,flightTop(),H-30)
+ fitFlight(s.height)
  if(checkpoint)return
  save('flight','')
  refresh()
@@ -2679,22 +2839,18 @@ function leaveChapter(){
  const keep=[...combatImages(),next.sky,...next.art]
  releaseExcept(keep)
  prepare(keep,()=>{
-  const x=clamp(wreck.x,110,370),y=clamp(wreck.y,190,H-345)
-  wipe();mode='between';clearAge=0;shake=0
+  wipe({keepFlight:true});mode='between';clearAge=0;shake=0
   if(stage===1)addScore(currentStage().bonus)
   p.bombGlow=p.muzzle=p.inv=p.shield=p.recovery=0;p.passIds=[]
-  for(const [i,k] of ['P','H','B','MLS'[Math.floor(rand(0,3))]].entries())
-   items.push({k,x:x+(i-1.5)*66,y:y-30*(i%2)})
   refresh()
  })
 }
 function clearStep(dt){
- clearAge+=dt;motion(dt)
+ clearAge+=dt;motion(dt);moveItems(dt)
  if(clearAge<CLEAR_TIME-1e-8)return
- stopMotor();stopEffects();wipe();stage++;wreck=null;finishTime=0
- elapsed=nextWave=pattern=0
- p.spent=false;p.cd=p.aux=0;p.owl=.5;p.inv=2;p.bank=0
- p.x=240;p.y=H-140
+ stopMotor();stopEffects();wipe({keepFlight:true,keepInput:true});stage++;wreck=null;finishTime=0
+ elapsed=pattern=0;nextWave=FIRST_WAVE
+ p.spent=false;p.cd=p.aux=0;p.owl=.5;p.inv=2
  releaseExcept(combatImages())
  mode='wave'
  save('checkpoint',JSON.stringify(flightData()))
@@ -2714,10 +2870,10 @@ function nightWave(){
    enemies[enemies.length-1].cross=sign
   }
  }
- if(elapsed<20){
+ if(elapsed<14.77){
   row(side,4,0);row(-side,4,78)
   nextWave+=3.6*D.gap
- }else if(elapsed<50){
+ }else if(elapsed<36.92){
   if(n%2)for(let i=0;i<3;i++)spawn('diver',94+146*i,-40-i*78)
   else{
    const x=n%4?100:380
@@ -2768,7 +2924,7 @@ function loseTwin(e){
  const survivor=enemies.find(o=>o.type==='twin'&&alive(o))
  if(survivor){
   boss=survivor
-  items.push({k:'P',x:e.x-29,y:e.y},{k:'H',x:e.x+29,y:e.y})
+  survivor.reward={x:e.x,y:e.y}
   // Resolve the announcement after all hits on this step, including a simultaneous kill.
   survivor.enraged=true;survivor.announce=true
   survivor.cd=Math.min(survivor.cd,.9*D.gap)
@@ -2785,7 +2941,7 @@ function loseTwin(e){
 <script>
 // All clocks below use battle seconds. Store attack state on each hull for pause and save.
 function patrolWave(){
- const n=pattern++,side=n%2?1:-1,late=elapsed>=50,mid=elapsed>=20
+ const n=pattern++,side=n%2?1:-1,late=elapsed>=36.92,mid=elapsed>=14.77
  const lane=240+side*129
  function row(x,count,style,delay=0){
   for(let i=0;i<count;i++){
@@ -2917,9 +3073,6 @@ function flyFlagship(e,dt){
   return
  }
  const f=e.hp/e.max
- if(!e.late&&f<=.5&&stage!==8){
-  e.late=true;red=[];shake=.26;toast('격노 · '+currentStage().short,1.35);tone(245,.32,.06,80)
- }
  const late=e.late
  if(e.freeze>0)e.freeze-=dt
  else e.mt+=dt*(late&&stage===6?1.35:1)
@@ -2939,14 +3092,14 @@ function flyFlagship(e,dt){
   }
   if((e.cd-=fr)<=0){aim(e.x,cy,late?5:3,210,.2);e.cd=2.4}
  }else if(stage===4){
-  if((e.launch-=dt*fireRate())<=0){
+  if((e.launch-=fr)<=1e-8){
    let count=enemies.filter(o=>o.minion&&alive(o)).length
-   for(const side of late?[-1,1]:[e.side]){
+   for(const side of [-1,1]){
     if(count++>=6)break
     spawn('scout',e.x+side*e.w*.18,e.y+e.h*.12)
     Object.assign(enemies.at(-1),{minion:true,side,drop:.04,points:30})
    }
-   e.side*=-1;e.launch=late?1:1.5
+   e.launch=late?1.7:2.6
   }
   if((e.cd-=fr)<=0){aim(e.x,e.y+.32*e.h,late?7:5,200,.17);e.cd=1.8}
   if(late&&(e.alt-=fr)<=0){ring(e.x,e.y,14,125,t);e.alt=3}
@@ -3026,7 +3179,7 @@ function destroyPart(e){
   if(!enemies.some(t=>t.type==='turret'&&alive(t))){
    boss.armored=false
    items.push({k:'P',x:boss.x-28,y:boss.y+40},{k:'H',x:boss.x+28,y:boss.y+40})
-   toast('장갑 붕괴 · 중심부 노출',1.8);tone(440,.2,.05,880)
+   signalPhase(boss)
   }
   return
  }
@@ -3053,19 +3206,22 @@ function drawTurret(e){
   box(e.x-18,e.y-26,36*e.hp/e.max,3,1,'#ffba60')
  }
 }
-function drawFlagship(e){
- if(e.type==='turret'){drawTurret(e);return}
- const {x,y,w,h,type}=e,k=stages[BOSS_ORDER.indexOf(type)].art[0]
- const a=type==='ace'?e.face-pi/2:0
+function drawDashTarget(e){
+ const {x,y}=e,a=e.face-pi/2
  c.save()
- if(type==='ace'&&e.action==='warn'){
   c.save();c.translate(x,y);c.rotate(a)
   const len=Math.hypot(e.ax-x,e.ay-y)+150
   box(-20,0,40,len,0,'#ff893631')
   c.setLineDash([12,7]);beam(0,0,0,len,'#ffdb86',3)
   c.restore()
   c.strokeStyle='#ffd268';c.lineWidth=2;c.beginPath();c.arc(e.ax,e.ay,19,0,pi*2);c.stroke()
- }
+ c.restore()
+}
+function drawFlagship(e){
+ if(e.type==='turret'){drawTurret(e);return}
+ const {x,y,w,h,type}=e,k=stages[BOSS_ORDER.indexOf(type)].art[0]
+ const a=type==='ace'?e.face-pi/2:0
+ c.save()
  if(type==='ace'&&e.action==='dash')beam(x,y,x-126*Math.cos(e.face),y-126*Math.sin(e.face),'#ffbe5088',14)
  c.shadowColor='#04091a99';c.shadowOffsetY=6
  imageAt(k,x,y,w,h,1,a)
@@ -3149,7 +3305,7 @@ function resize(){
  scale=clamp(devicePixelRatio*ratio,1,2)
  canvas.width=Math.round(480*scale);canvas.height=Math.round(H*scale)
  if(p&&old!==H){
-  if(!downed())p.y=clamp(p.y+H-old,120,H-30)
+  if(!downed())fitFlight(old)
   drag=null
   if(boss?.type==='whale')boss.w=Math.min(395,H*.437)
   loseFocus()
@@ -3208,7 +3364,7 @@ function setup(){
  prepare(['sky',...fleetArt],()=>{mode='setup';refresh()})
 }
 function story(pages){
- wipe();mode='story';chapter=pages;scene=sceneTime=0;storyReady=performance.now()+230;refresh()
+ wipe({keepFlight:true});mode='story';chapter=pages;scene=sceneTime=0;storyReady=performance.now()+230;refresh()
 }
 function readBriefing(i){
  const s=briefing[i]
