@@ -147,12 +147,23 @@ body{height:100vh;height:100dvh}
 #screen>.modal{background:#162339}
 
 .menu button.selected:focus-visible{outline:none}
+
+.shade.rescue{background:linear-gradient(#070e210a,#060f274a 30%,#090e216b)}
+.rescue .modal{width:min(90%,370px);padding:23px 20px 18px;background:linear-gradient(145deg,#203858fa,#101b33fc);box-shadow:0 14px 50px #070d20ba,inset 0 0 0 3px #101829}
+.rescue .kicker{color:#ffce7b;font-size:14px;font-weight:bold}
+.rescue h2{font-size:clamp(19px,5.6vw,23px);margin:8px 0}
+.rescue p{color:#e4efff;font-size:15px;line-height:1.65;margin:10px 0 22px}
+#screen .rescue .primary{min-height:56px;margin-bottom:19px}
+.rescue button:last-child{background:#142139;border-color:#8397af;color:#e5eefe;font-size:15px;width:80%;margin:0 auto}
+.vibration{display:grid;grid-template-columns:auto 1fr 1fr 1.28fr;gap:5px;align-items:center;padding:3px 0}
+.vibration b{font-size:15px;margin:0 6px}
+.modal .vibration button{margin:0;font-size:15px;padding:6px 2px}
 </style>
 </head>
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="스테이지 1 비행 화면"></canvas>
- <div id="panel"><div class="loading">v006 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v007 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -375,12 +386,13 @@ function enableAudio(){
 function music(){
  if(!actx)return
  const ending=mode==='radio'||mode==='story'&&chapter===swallowEnding
- const track=mode==='boss'?'boss':mode==='wave'?'stage':mode==='victory'?'':'menu'
+ const phase=downed()?(boss?'boss':'wave'):mode
+ const track=phase==='boss'?'boss':phase==='wave'?'stage':mode==='victory'?'':'menu'
  if(track!==activeTrack){Music.play(track);activeTrack=track}
  const hush=oxHush()
  const accent=sound&&inFlight()&&(storm?.age<.34||net&&(
   P.id==='ox'?net.age>=1.916&&net.age<2.2:net.age>=2.55&&net.age<2.92||net.age-net.peak<.11))
- Music.setLevel(paused?.30:ending?.18:hush&&sound?.14:accent?.48:1)
+ Music.setLevel(paused||downed()?.30:ending?.18:hush&&sound?.14:accent?.48:1)
  Music.tick()
 }
 function oxHush(){return P.id==='ox'&&net&&net.age>1.73&&net.age<1.916}
@@ -533,7 +545,7 @@ function topHud(){
  if(sub){box(303,61,91,5,2,'#445065');box(303,61,91*p.timer/12,5,2,'#62ecff')}
  else letter('화력 '+p.power,396,65,12,'#f9c47b','right');
  icon('pause',445,44,29);
- if(mode==='boss'){
+ if(boss){
  c.save();c.globalAlpha=clamp((p.y-113)/63,.18,1)
  plate(42,88,396,64,true);letter('BOSS',73,111,14,'#ffc27f');letter('피난선 구름고래',240,111,16,'#fff0c2','center');letter(Math.ceil(boss.hp*100/boss.max)+'%',407,111,14,'#ffd8cd','right');
  box(71,124,338,12,5,'#0c0d18');box(72,125,336*Math.ceil(boss.hp*100/boss.max)/100,10,4,grad(125,10,['#ffce91','#ff4a43','#cb1338']));box(239,123,2,14,0,'#fff3cfaa')
@@ -696,7 +708,7 @@ let drag=null,nextId=0,pattern=0,delayed=[]
 function reset(){
  D=levels[difficulty]
  const maxHp=Math.max(2,P.hp+[2,0,-1][difficulty])
- p={x:240,y:H-140,maxHp,hp:maxHp,owl:.5,power:1,bombs:D.bombs,spent:false,inv:2,shield:0,cd:0,timer:0,sub:'',bank:0,aux:0}
+ p={x:240,y:H-140,continues:0,recovery:0,passIds:[],maxHp,hp:maxHp,owl:.5,power:1,bombs:D.bombs,spent:false,inv:2,shield:0,cd:0,timer:0,sub:'',bank:0,aux:0}
  score=elapsed=stageTime=kills=shake=nextWave=noticeTime=0
  paused=false;nextId=pattern=0
  wipe()
@@ -836,7 +848,7 @@ function hit(e,n,x,y,bySkill=false){
  if(e===boss){
   e.hp=0;addScore(4000);finish('victory',x,y);return
  }
- if(!bySkill&&(e.type==='heavy'||e.type==='escort'))pulse(35,2)
+ if(!bySkill&&(e.type==='heavy'||e.type==='escort'))pulse('heavy',2)
  addScore(e.points)
  effect('burst',e.x,e.y,e.w*1.38,.36)
  if(Math.random()<e.drop){
@@ -858,13 +870,31 @@ function contact(e){
  return !e.dead&&(e===boss?!e.entering&&touches(e,p,P.hit):distance(e,p)<e.r*.8+P.hit+4)
 }
 function hurt(){
- if(p.inv>0)return
- p.hp--;buzz(p.hp?90:[90,50,140],p.hp?5:6);p.power=Math.max(1,p.power-1)
+ if(!inFlight()||p.hp<=0||p.inv>0)return
+ p.hp--;buzz(p.hp?'hurt':[90,50,140],p.hp?5:6);p.power=Math.max(1,p.power-1)
  p.inv=p.shield=2;shake=.32
  tone(300,.5,.14,50,'triangle')
  red=red.filter(b=>distance(p,b)>110)
  effect('burst',p.x,p.y,84,.38)
- if(!p.hp)finish('loss')
+ if(!p.hp){
+  // Keep the live battlefield until the pilot explicitly ends the flight.
+  mode='falling';finishTime=0;shake=.45
+  drag=null;keys.clear();red=[];notice.textContent='';refresh()
+ }
+}
+function downed(){return mode==='falling'||mode==='revive'}
+function chooseRevival(resume){
+ if(mode!=='revive')return
+ overlay='';drag=null;keys.clear()
+ if(!resume){
+  mode='over';saveBest();wipe();releaseExcept(['sky']);refresh()
+  return
+ }
+ mode=boss?'boss':'wave'
+ p.x=clamp(p.x,18,462);p.y=clamp(p.y,flightTop(),H-30)
+ p.hp=p.maxHp;p.bombs=Math.max(p.bombs,D.bombs)
+ p.inv=p.shield=p.recovery=3;p.passIds=[];p.continues++
+ red=[];shake=0;finishTime=0;refresh()
 }
 function finish(result,x,y){
  if(!inFlight())return
@@ -894,12 +924,12 @@ function motion(dt){
  weapons(dt)
 }
 function update(dt){
- if(paused||waiting)return
+ if(paused||waiting||mode==='revive')return
  clock+=dt
  if(mode==='radio'){sceneTime+=dt;finishTime+=dt;layerTime+=dt*.5;return}
  if(mode==='story'){sceneTime+=dt;return}
  if(mode==='title'||mode==='help'){layerTime+=dt*.22;return}
- if(!inFlight()&&mode!=='loss'&&mode!=='victory')return
+ if(!inFlight()&&mode!=='falling'&&mode!=='victory')return
  shake=Math.max(0,shake-dt)
  for(const f of effects){f.life-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt}
  effects=effects.filter(f=>f.life>0)
@@ -911,7 +941,7 @@ function update(dt){
    }
    wreckStep(finishTime,finishTime-dt)
    layerTime+=dt*.5
-  }else if(finishTime>.86){mode='over';releaseExcept(['sky']);refresh()}
+  }else if(finishTime>=.86-1e-8){mode='revive';overlay='revive';refresh()}
   return
  }
  layerTime+=dt;stageTime+=dt
@@ -947,10 +977,7 @@ function update(dt){
  if(enemies.some(e=>!alive(e)))enemies=enemies.filter(alive)
  for(const it of items){
   it.y+=dt*93
-  if(distance(it,p)<94){
-   it.x+=(p.x-it.x)*dt*8;it.y+=(p.y-it.y)*dt*8
-   if(distance(it,p)<30)pickup(it)
-  }
+  if(!it.dead&&distance(it,p)<30)pickup(it)
  }
  items=items.filter(i=>!i.dead&&i.y<H+22)
  for(const b of red){
@@ -959,7 +986,17 @@ function update(dt){
   if(p.inv<=0&&distance(p,b)<b.r+P.hit){hurt();break}
  }
  red=red.filter(b=>!b.dead&&b.y>50&&b.y<H+20&&b.x> -20&&b.x<500)
- if(inFlight()&&p.inv<=0&&enemies.some(e=>contact(e)))hurt()
+ if(!inFlight())return
+ // Only hulls touching at the end of the three seconds get a pass. Bullets never do.
+ if(p.recovery>0){
+  p.recovery=Math.max(0,p.recovery-dt)
+  if(p.recovery<1e-8){
+   p.recovery=0
+   p.passIds=enemies.filter(contact).map(e=>e.uid)
+  }
+ }
+ if(p.passIds?.length)p.passIds=p.passIds.filter(id=>enemies.some(e=>e.uid===id&&contact(e)))
+ if(p.inv<=0&&enemies.some(e=>contact(e)&&!p.passIds?.includes(e.uid)))hurt()
 }
 
 </script>
@@ -972,7 +1009,7 @@ function skill(ult){
  if(ult){
   if(p.spent)return
   p.spent=true;net=fx;p.inv=Math.max(4,p.inv)
-  buzz([40,40,70],4)
+  buzz('formation',4)
   notice.textContent='';tone(680,.18,.046,1320,'triangle')
   if(P.id==='ox')at(1.916,'strike')
   else for(let i=0;i<8;i++)at(.8+i*.225,'strike')
@@ -986,7 +1023,7 @@ function skill(ult){
  }else{
   if(!p.bombs||storm)return
   p.bombs--;storm=fx;p.inv=Math.max(p.inv,1.8)
-  pulse(45,3)
+  pulse('bomb',3)
   notice.textContent='';p.bombGlow=1.8;addScore(red.length*10)
   at(.25,'clear');at(.6,'clear')
   const targets=enemies.filter(e=>onField(e))
@@ -1066,7 +1103,7 @@ function skillEvent(fx,a){
    if(P.id==='ox'){
     shake=.36;noise(.6,.38,220);tone(106,.65,.21,28)
     area(200,96)
-    if(inFlight())buzz(130,4)
+    if(inFlight())buzz('ox',4)
    }else{
     if(P.id==='hawk'){noise(.19,.23,350);tone(158,.22,.09,38)}
     if(P.id==='swallow'){noise(.15,.22,3500);tone(820,.13,.06,1730,'triangle')}
@@ -1075,7 +1112,7 @@ function skillEvent(fx,a){
    }
    break
   case 'finish':
-   if(P.id!=='ox')buzz({swallow:[25,30,45],hawk:[35,75,35,75,55],owl:[20,45,60]}[P.id],4)
+   if(P.id!=='ox')buzz(P.id,4)
    if(P.id==='swallow')noise(.16,.26,2500)
    if(P.id==='hawk')tone(165,.87,.045,43,'sawtooth')
    if(P.id==='owl'){tone(720,.64,.067,160);tone(1080,.7,.048,360,'triangle')}
@@ -1111,7 +1148,7 @@ function wreckStep(t,prev){
  const crossed=s=>prev<s&&t>=s
  for(const [i,start] of [.18,.43,.71,.95].entries()){
   if(!crossed(start))continue
-  if(i===3)buzz([60,40,140],6)
+  if(i===3)buzz('whale',6)
   const side=[-1,1,-.2,0][i],xx=x+w*.265*side,yy=y+w*[.06,.08,-.08,.04][i]
   effect('burst',xx,yy,w*(i===3?.94:.30+i*.045),i===3?.61:.39)
   for(let j=0;j<(i===3?12:5);j++)effect('shard',xx,yy,rand(22,55),.85,(side||j%2*2-1)*rand(50,240),rand(-175,210),j)
@@ -1609,7 +1646,14 @@ function fieldArt(){
   if(!ending&&size>75)planeLight(size)
   plane(p.x,p.y+(Math.min(p.y,H*.37)-p.y)*exit*exit,size,p.bank,!ending&&size<=75&&p.inv>0&&p.shield<=0?.72+.21*Math.sin(clock*26):1)
   if(!ending){
-  if(p.shield>0)imageAt('shield',p.x,p.y,108,108,Math.min(.94,p.shield*2))
+  if(p.shield>0){
+   const blink=p.recovery>0?.61+.31*Math.cos(3*pi*p.recovery*(4-p.recovery*.55)):Math.min(.94,p.shield*2)
+   imageAt('shield',p.x,p.y,108,108,blink)
+   if(p.recovery>0){
+    c.beginPath();c.arc(p.x,p.y,49,-pi/2,-pi/2+2*pi*p.recovery/3)
+    c.lineWidth=3;c.strokeStyle='#b0f8ff';c.stroke()
+   }
+  }
 
   }
  }
@@ -1635,6 +1679,7 @@ function fieldArt(){
  c.restore()
  if(ending){if(mode==='victory')finishOverlay();return}
  topHud()
+ if(downed())return
  flightRadio()
  const x=leftHand?52:428
  c.save()
@@ -1704,7 +1749,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE 01 · v006</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE 01 · v007</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -1809,11 +1854,16 @@ function setupMenu(){
  '<div class="best">'+levels[level].name+' 최고 기록　<b>'+fmt(record(q,level))+'</b></div></div>'+
  '<footer>'+button('launch','<span>'+q.name+' 출격</span>','primary')+button('home','뒤로')+'</footer></section>'
 }
+function vibrationMenu(){
+ return '<div class="vibration" role="group" aria-label="진동"><b>진동</b>'+
+  ['끔','기본','강하게'].map((label,i)=>button('vibe'+i,label,'','aria-pressed="'+(vibe===i)+'"')).join('')+
+  '</div>'+(canVibrate()?'':'<small>이 환경에서는 진동을 지원하지 않아요</small>')
+}
 function popup(){
  const pl=paused?P:chosen
  const on=v=>v?'켜짐':'꺼짐'
  let content=''
- if(overlay==='settings')content='<h2>설정</h2>'+button('music','음악　'+on(musicOn))+button('sound','효과음　'+on(sound))+button('vibe',canVibrate()?'진동　'+(vibe?'켬':'끔'):'이 환경에서는 진동을 지원하지 않아요','',canVibrate()?'aria-pressed="'+vibe+'"':'disabled')+button('shake','흔들림 감소　'+on(reduced))+button('left','조작 버튼　'+(leftHand?'왼쪽':'오른쪽'))+button('help','비행 안내')
+ if(overlay==='settings')content='<h2>설정</h2>'+button('music','음악　'+on(musicOn))+button('sound','효과음　'+on(sound))+vibrationMenu()+button('shake','흔들림 감소　'+on(reduced))+button('left','조작 버튼　'+(leftHand?'왼쪽':'오른쪽'))+button('help','비행 안내')
  if(overlay==='help')content='<h2>비행 안내 · '+pl.name+'</h2><p>드래그 또는 방향키 · WASD로 이동<br>Shift 정밀 이동 · Esc 일시정지<br>중앙의 파란 점으로 적탄을 피하세요.</p><p>자동 사격　'+pl.weaponName+'<br>X 폭탄　'+pl.bombName+'<br>C 필살기　'+pl.ult+' · 한 판에 한 번</p><p>P 화력　H 체력　B 폭탄<br>M 유도탄　L 레이저　S 확산탄<br>특수 사격은 12초간 유지돼요.</p>'+
  (paused?'':button('test','난이도 시험 · '+pl.name+' 어려움'))
  if(overlay==='gallery')content='<h2>엔딩 갤러리</h2>'+(unlocked?button('replay','한나래 · 엄마의 무전'):'<p>아직 해금한 무전이 없어요.</p>')
@@ -1821,7 +1871,13 @@ function popup(){
  PLANES.map(q=>'<tr><th>'+q.name+'</th>'+levels.map((_,i)=>'<td>'+fmt(record(q,i))+'</td>').join('')+'</tr>').join('')+'</table>'+
  (savedFlight()?button('continue','이어하기 · '+PLANES.find(q=>q.id===savedFlight().id).name):'<p>이어할 비행이 없어요.</p>')
  if(overlay==='pause')content='<h2>일시정지</h2>'+button('resume','계속 비행','primary')+button('settings','설정')+(inFlight()?button('retry','다시 도전')+button('suspend','저장 후 첫 화면'):'')+button('home','첫 화면')
- if(overlay==='result')content='<div class="kicker">STAGE 01 · '+P.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'구름바다를 지켰다':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong><p>격추 '+kills+'대　·　비행 '+Math.floor(stageTime)+'초<br>최고 기록　'+fmt(record(P,difficulty))+'</p>'+button('retry','다시 도전','primary')+button('setup','기체 변경')+button('home','첫 화면')
+ if(overlay==='revive'){
+  const health=boss?'<div class="kicker">구름고래 체력　'+Math.ceil(boss.hp*100/boss.max)+'%　·　'+(boss.hp<=boss.max*.5?2:1)+'단계</div>':''
+  return '<div class="shade rescue"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="rescue-title">'+health+
+   '<h2 id="rescue-title">이 자리에서 이어할까요?</h2><p>점수와 전투 진행은 그대로예요.<br>체력을 채우고 3초간 무적이 돼요.</p>'+
+   button('revive','이 자리에서 이어하기','primary')+button('retire','비행 종료')+'</section></div>'
+ }
+ if(overlay==='result')content='<div class="kicker">STAGE 01 · '+P.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'구름바다를 지켰다':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong><p>격추 '+kills+'대　·　비행 '+Math.floor(stageTime)+'초<br>이어하기 '+p.continues+'회　·　최고 기록　'+fmt(record(P,difficulty))+'</p>'+button('retry','다시 도전','primary')+button('setup','기체 변경')+button('home','첫 화면')
  return '<div class="shade"><section class="modal">'+content+(['pause','result'].includes(overlay)?'':button('back','돌아가기','primary'))+'</section></div>'
 }
 
@@ -1861,6 +1917,8 @@ function suspendFlight(){
 }
 function restoreFlight(s){
  ;({mode,p,elapsed,stageTime,nextWave,nextId,kills,pattern,delayed,score,enemies,items,shots,red,net,storm,layerTime}=s)
+ p.continues=Number.isSafeInteger(p.continues)&&p.continues>=0?p.continues:0
+ p.recovery??=0;p.passIds??=[]
  boss=enemies.find(e=>e.type==='whale')||null
  if(boss)boss.w=Math.min(395,H*.437)
  p.y=clamp(p.y+H-s.height,flightTop(),H-30)
@@ -2026,7 +2084,15 @@ function bombFront(fx){
 </script>
 <script>
 // Priority is local to the motor. A refused or pre-empted pulse is never replayed.
-let vibe=read('vibe','1')==='1',motorUntil=0,motorRank=0,lastPickup=-Infinity
+// '1' is the legacy on switch. New basic and strong settings have distinct stored values.
+const vibeKeys=['0','basic','strong']
+let vibe=({'0':0,basic:1,strong:2})[read('vibe')]??2
+let motorUntil=0,motorRank=0,lastPickup=-Infinity
+const patterns={
+ item:[15,35],heavy:[35,65],bomb:[45,95],formation:[[40,40,70],[65,45,110]],
+ swallow:[[25,30,45],[45,35,80]],hawk:[[35,75,35,75,55],[60,50,60,50,90]],
+ ox:[130,190],owl:[[20,45,60],[40,45,105]],hurt:[90,135],whale:[[60,40,140],[90,55,190]]
+}
 function canVibrate(){
  try{return typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'}catch{return false}
 }
@@ -2054,20 +2120,20 @@ function buzz(pattern,rank=1){
   const now=performance.now()
   if(pendingPulse&&pendingPulse.rank<=rank)pendingPulse=null
   if(now<motorUntil&&rank<=motorRank)return
+  if(typeof pattern==='string')pattern=patterns[pattern][vibe-1]
   if(navigator.vibrate(pattern)===false)return
   motorUntil=now+(Array.isArray(pattern)?pattern.reduce((n,t)=>n+t,0):pattern)
   motorRank=rank
  }catch{}
 }
 function buzzPickup(){
- if(stageTime-lastPickup<.25)return
- lastPickup=stageTime;pulse(15,1)
+ if(stageTime-lastPickup<.25-1e-8)return
+ lastPickup=stageTime;pulse('item',1)
 }
-function toggleVibe(){
- if(!canVibrate()){tip('이 환경에서는 진동을 지원하지 않아요');return}
- vibe=!vibe;save('vibe',+vibe)
- if(vibe)buzz(40)
- else stopMotor()
+function setVibe(value){
+ stopMotor()
+ vibe=value;save('vibe',vibeKeys[value])
+ if(vibe&&canVibrate())buzz('bomb',3)
 }
 
 </script>
@@ -2084,7 +2150,8 @@ function resize(){
  scale=clamp(devicePixelRatio*ratio,1,2)
  canvas.width=Math.round(480*scale);canvas.height=Math.round(H*scale)
  if(p&&old!==H){
-  p.y=clamp(p.y+H-old,120,H-30);drag=null
+  if(!downed())p.y=clamp(p.y+H-old,120,H-30)
+  drag=null
   if(boss)boss.w=Math.min(395,H*.437)
   loseFocus()
  }
@@ -2199,6 +2266,13 @@ function action(name){
   else if(failed&&name==='home')home()
   return
  }
+ if(downed()){
+  if(mode==='revive'&&(name==='revive'||name==='retire')){
+   enableAudio();chooseRevival(name==='revive')
+  }
+  return
+ }
+ if(name==='revive'||name==='retire')return
  const now=performance.now()
  if((name==='launch'||name==='resume'||name==='retry'||name==='continue')&&now<blockUntil)return
  el('tip').hidden=true
@@ -2214,7 +2288,7 @@ function action(name){
  else if(name==='music'){musicOn=!musicOn;save('music',+musicOn);enableAudio();Music.refresh()}
  else if(name==='sound'){sound=!sound;save('effects',+sound);stopEffects();enableAudio();tone(620,.14)}
  else if(name==='left'){leftHand=!leftHand;save('left',+leftHand)}
- else if(name==='vibe')toggleVibe()
+ else if(/^vibe[012]$/.test(name))setVibe(Number(name[4]))
  else if(name==='shake'){reduced=!reduced;save('reduced',+reduced)}
  else if(name==='resume'){pause();return}
  else if(name==='order'){prepareLog(chosen);prepare(['town','attack'],()=>story(briefing));return}
@@ -2228,11 +2302,17 @@ function action(name){
  else if(name==='continue'){const snap=savedFlight();if(snap)sortie(PLANES.find(q=>q.id===snap.id),snap.d,true,snap);return}
  refresh()
 }
+// A pointer already on the field may be released over a newly opened dialog.
+let rescuePress=null
+ui.addEventListener('pointerdown',e=>{rescuePress=mode==='revive'?e.target.closest('button'):null})
+ui.addEventListener('pointercancel',()=>{rescuePress=null})
 let panelPress=0
 panel.addEventListener('pointerdown',e=>{panelPress=e.timeStamp})
 for(const where of [panel,ui])where.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]')
  if(!b)return
+ if(mode==='revive'&&e.detail&&rescuePress!==b)return
+ rescuePress=null
  if(reading()&&e.detail&&(panelPress<storyReady||e.timeStamp<storyReady||e.detail>1&&e.pointerType==='mouse'))return
  action(b.dataset.do)
 })
@@ -2249,6 +2329,12 @@ addEventListener('keydown',e=>{
  if(e.repeat)return
  enableAudio()
  if(waiting){if(failed&&confirm)action('reload');else if(failed&&k==='Escape')home();return}
+ if(downed()){
+  if(mode==='revive'&&(k==='Enter'||k==='NumpadEnter'||k==='Escape')){
+   e.preventDefault();action(k==='Escape'?'retire':'revive')
+  }
+  return
+ }
  if(k==='Escape'||k==='KeyP'){back();return}
  const num=+(k.match(/^(?:Digit|Numpad)([1-4])$/)?.[1]||0)
  if(confirm&&document.activeElement.matches('button:focus-visible')&&document.activeElement.closest('#screen,#panel')){document.activeElement.click();return}
