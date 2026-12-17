@@ -7,6 +7,9 @@
 <style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;display:grid;place-items:center;background:#101529;color:#fff4d4;height:100dvh;overflow:hidden;font:16px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 body:before{content:"";position:fixed;inset:-32px;background:linear-gradient(#10162adc,#16182abf 65%,#0a1221ed),var(--sky) center 54%/cover;filter:blur(14px)}
+body.menuView,body.menuView:before{background:#000;filter:none}
+body.menuView #game{visibility:hidden}
+#controls button[aria-disabled=true]{opacity:.42}
 #game{width:480px;height:850px;position:absolute;overflow:hidden;touch-action:none;isolation:isolate;box-shadow:0 0 0 1px #ebbb6f50,0 0 80px #010719b0;background:#16233b}
 canvas,#panel,#controls{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #panel>*{pointer-events:auto}
@@ -163,7 +166,7 @@ body{height:100vh;height:100dvh}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="스테이지 1 비행 화면"></canvas>
- <div id="panel"><div class="loading">v007 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v008 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -255,6 +258,8 @@ const PLANES = [
 ];
 const BOSS_ORDER = ['whale', 'twin', 'beacon', 'nest', 'cloud', 'boss', 'ace', 'dread'];
 const stageBoss=BOSS_ORDER[0]
+const stageBossName={whale:'피난선 구름고래'}[stageBoss]
+const WARNING_SECONDS=2
 const ultNames=['뇌전 그물','편대 융단 폭격','강철 낙하','달의 눈']
 for(const [i,pl] of PLANES.entries()){
  pl.ult=ultNames[i]
@@ -392,8 +397,13 @@ function music(){
  const hush=oxHush()
  const accent=sound&&inFlight()&&(storm?.age<.34||net&&(
   P.id==='ox'?net.age>=1.916&&net.age<2.2:net.age>=2.55&&net.age<2.92||net.age-net.peak<.11))
- Music.setLevel(paused||downed()?.30:ending?.18:hush&&sound?.14:accent?.48:1)
+ const level=approach?(sound?.35:1):ending?.18:hush&&sound?.14:accent?.48:1
+ Music.setLevel(paused||downed()?.30:level)
  Music.tick()
+}
+function warningSignal(index){
+ if(sound)tone(220,index===2?.5:.35,.065,index===2?110:440,'sawtooth',true)
+ if(index<2)buzz('warning',3)
 }
 function oxHush(){return P.id==='ox'&&net&&net.age>1.73&&net.age<1.916}
 function stopEffects(){
@@ -403,8 +413,8 @@ function soundOut(){
  if(!fxBus){fxBus=actx.createGain();fxBus.connect(masterOut())}
  return fxBus
 }
-function tone(freq,duration,volume=.04,end=freq,kind='sine'){
- if(!actx||!sound||paused||actx.state!=='running'||voices>=16||oxHush())return
+function tone(freq,duration,volume=.04,end=freq,kind='sine',alarm=false){
+ if(!actx||!sound||paused||actx.state!=='running'||(!alarm&&(voices>=16||oxHush())))return
  const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime
  o.type=kind;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration)
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.009)
@@ -547,7 +557,7 @@ function topHud(){
  icon('pause',445,44,29);
  if(boss){
  c.save();c.globalAlpha=clamp((p.y-113)/63,.18,1)
- plate(42,88,396,64,true);letter('BOSS',73,111,14,'#ffc27f');letter('피난선 구름고래',240,111,16,'#fff0c2','center');letter(Math.ceil(boss.hp*100/boss.max)+'%',407,111,14,'#ffd8cd','right');
+ plate(42,88,396,64,true);letter('BOSS',73,111,14,'#ffc27f');letter(stageBossName,240,111,16,'#fff0c2','center');letter(Math.ceil(boss.hp*100/boss.max)+'%',407,111,14,'#ffd8cd','right');
  box(71,124,338,12,5,'#0c0d18');box(72,125,336*Math.ceil(boss.hp*100/boss.max)/100,10,4,grad(125,10,['#ffce91','#ff4a43','#cb1338']));box(239,123,2,14,0,'#fff3cfaa')
  c.restore()
  }else{box(20,89,440,5,2,'#292136');box(20,89,440*Math.min(WAVE_END,elapsed)/WAVE_END,5,2,'#ffb750')}
@@ -556,7 +566,7 @@ function topHud(){
 // Transmissions occupy a quiet strip below the instruments and never intercept a touch.
 function flightRadio(){
  notice.classList.remove('under-radio')
- if(difficulty===2||personal()||!inFlight())return
+ if(approach||difficulty===2||personal()||!inFlight())return
  const reply=!!boss,t=reply?boss.age:elapsed-75.1,limit=reply?2.55:WAVE_LIMIT-75.1
  if(t<0||t>=limit)return
  const top=reply?157:99
@@ -565,8 +575,50 @@ function flightRadio(){
  notice.classList.toggle('under-radio',reply&&y===top)
  c.save();c.globalAlpha=clamp(Math.min(t*8,(limit-t)*6),0,1)
  box(16,y,448,66,11,'#091930e8');box(16,y+9,4,48,2,reply?'#78e9ff':'#ffca82')
- letter(reply?P.pilot.name:'피난선 구름고래',32,y+17,16,reply?'#92e8ff':'#ffcf92','left')
+ letter(reply?P.pilot.name:stageBossName,32,y+17,16,reply?'#92e8ff':'#ffcf92','left')
  letter(reply?pilotRadio[P.pilot.id][0]:broadcast,32,y+43,17,'#fff9eb','left',416)
+ c.restore()
+}
+
+// Draw beneath aircraft, items and the collision marker. No DOM input surface.
+function drawWarning(){
+ const t=approach.age,compact=net&&net.age<1.6
+ const reveal=ease(t/.18),close=1-ease((t-1.75)/.25)
+ if(close<=0)return
+ const h=compact?42:112,y=compact?120:H*(approach.lower?.60:.38)
+ const beat=Math.max(0,1-Math.abs(t-.45)/.16)
+ const pulse=reduced?.16:.31+.21*Math.cos((t-.45)*Math.PI*3.6)+.46*beat
+ c.save()
+ box(0,0,480,H,0,'rgba(29,3,17,'+(.21*reveal*close)+')')
+ c.translate(0,y);c.scale(1,close)
+ c.beginPath()
+ const span=240*reveal
+ c.rect(0,-h/2,span,h);c.rect(480-span,-h/2,span,h);c.clip()
+ const fill=grad(-h/2,h,['#57031beb','#790c26dd','#480519f2'])
+ box(0,-h/2,480,h,0,fill)
+ const band=compact?4:10
+ for(const sign of [-1,1]){
+  const yy=sign<0?-h/2:h/2-band
+  box(0,yy,480,band,0,'#370414')
+  const dx=reduced?0:sign*(t*61%38)
+  for(let k=-2;k<=14;k++){
+   const x=dx+k*38
+   poly([[x,yy],[x+18,yy],[x+18+band,yy+band],[x+band,yy+band]],'#fc3453')
+  }
+  beam(0,sign*(h/2-band),480,sign*(h/2-band),'#d79b57',1.2)
+  beam(0,sign*(h/2-1),480,sign*(h/2-1),'rgba(255,229,170,'+(.34+pulse*.65)+')',2)
+ }
+ c.globalAlpha=ease((t-.045)/.13)
+ c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+ c.shadowColor='#300114';c.shadowBlur=6;c.shadowOffsetY=3
+ const title=compact?'WARNING   ·   '+stageBossName+' 접근 중':'WARNING'
+ c.font='1000 '+(compact?19:48)+'px "Arial Black","Malgun Gothic",sans-serif'
+ const ty=compact?0:-12
+ c.lineWidth=compact?1:2;c.strokeStyle='#450615';c.strokeText(title,240,ty,454)
+ c.fillStyle='rgb(255,'+Math.round(191+pulse*53)+','+Math.round(199+pulse*31)+')'
+ c.strokeStyle=c.fillStyle;c.lineWidth=compact?.4:1.8;c.strokeText(title,240,ty,454)
+ c.fillText(title,240,ty,454)
+ if(!compact)letter(stageBossName+' 접근 중',240,27,18,'#fff1d9','center',440)
  c.restore()
 }
 
@@ -704,6 +756,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 let mode='loading',paused=false,D,p,boss,enemies,shots,red,items,effects,score,elapsed,nextWave,stageTime,kills,clock=0
 let net,storm,noticeTime,shake,finishTime,chapter,scene,sceneTime,layerTime=0
 const keys=new Set()
+let approach=null
 let drag=null,nextId=0,pattern=0,delayed=[]
 function reset(){
  D=levels[difficulty]
@@ -714,7 +767,7 @@ function reset(){
  wipe()
 }
 function wipe(){
- boss=net=storm=null;delayed=[]
+ approach=null;boss=net=storm=null;delayed=[]
  enemies=[];shots=[];red=[];effects=[];items=[]
  keys.clear();drag=null;notice.textContent=''
 }
@@ -723,7 +776,28 @@ function beginFight(){
  toast('STAGE  1   ·   구름바다',1.7)
  refresh()
 }
+// The warning belongs to the wave. Age zero is an active, resumable warning.
+function startWarning(){
+ if(mode!=='wave'||approach||boss)return
+ enemies=[];delayed=[];red=[]
+ notice.textContent='';noticeTime=0
+ for(const fx of [storm,net])if(fx)fx.departing=true
+ approach={age:0,lower:false}
+ warningSignal(0)
+ refresh()
+}
+function advanceWarning(dt){
+ const before=approach.age
+ approach.age=Math.min(WARNING_SECONDS,before+dt)
+ for(const [i,at] of [[1,.45],[2,.90]]){
+  if(before<at-1e-8&&approach.age>=at-1e-8)warningSignal(i)
+ }
+ if(approach.age>=WARNING_SECONDS-1e-8){
+  enterWhale();refresh()
+ }
+}
 function enterWhale(){
+ approach=null
  const w=Math.min(395,H*.437),hp=[800,1280,1700][difficulty]
  mode='boss';delayed=[]
  boss={uid:++nextId,type:'whale',x:240,y:155-w*.577,w,age:0,max:hp,hp,cd:2.6,ring:4.6,
@@ -946,7 +1020,8 @@ function update(dt){
  }
  layerTime+=dt;stageTime+=dt
  if((noticeTime-=dt)<=0&&notice.textContent)notice.textContent=''
- if(!boss){
+ const warningAtStart=approach
+ if(!boss&&!approach){
   elapsed=Math.min(WAVE_LIMIT,elapsed+dt)
   if(elapsed<WAVE_END){
    if(elapsed>=nextWave)wave()
@@ -955,7 +1030,10 @@ function update(dt){
    }
   }
   for(const t of [10,25])if(elapsed>=t&&elapsed-dt<t)items.push({k:'P',x:clamp(p.x,64,416),y:94})
-  if(elapsed>=WAVE_LIMIT-1e-8||elapsed>=WAVE_END-1e-8&&!enemies.some(alive)){if(!whaleImages.every(k=>im[k])){prepare(whaleImages,()=>{enterWhale();refresh()});return}enterWhale()}
+  if(elapsed>=WAVE_LIMIT-1e-8||elapsed>=WAVE_END-1e-8&&!enemies.some(alive)){
+   if(!whaleImages.every(k=>im[k])){prepare(whaleImages,startWarning);return}
+   startWarning()
+  }
  }
  const previousY=p.y
  motion(dt)
@@ -997,13 +1075,18 @@ function update(dt){
  }
  if(p.passIds?.length)p.passIds=p.passIds.filter(id=>enemies.some(e=>e.uid===id&&contact(e)))
  if(p.inv<=0&&enemies.some(e=>contact(e)&&!p.passIds?.includes(e.uid)))hurt()
+ if(approach){
+  if(Math.abs(p.y-H*.38)<56+flightSize()*.52)approach.lower=true
+  // The boss is created after the last warning step, with age and attack clocks untouched.
+  if(warningAtStart)advanceWarning(dt)
+ }
 }
 
 </script>
 <script>
 // Queued hits store a unique target number, never an array index or a timer callback.
 function skill(ult){
- if(!inFlight()||paused||waiting)return
+ if(!inFlight()||paused||waiting||approach)return
  const fx={x:p.x,y:p.y,age:0,events:[],flares:[]}
  const at=(time,kind,values={})=>fx.events.push({time,kind,...values})
  if(ult){
@@ -1066,7 +1149,7 @@ function skillEvent(fx,a){
   }
  }
  const area=(normal,whale,inside=()=>true)=>{
-  for(const e of enemies)if(!e.dead&&inside(e)){
+  for(const e of enemies)if(!e.dead&&!(fx.departing&&e===boss)&&inside(e)){
    impact(e,e===boss?whale:normal)
    if(!inFlight())break
   }
@@ -1640,6 +1723,7 @@ function fieldArt(){
   c.restore()
  }
  if(inFlight())sortieOverlay()
+ if(approach)drawWarning()
  if(p.hp>0){
   const exit=ending&&!personal()?clamp((finishTime-1.45)/.75,0,1):0
   const size=ending?75+((wreck.size||75)-75)*(1-ease(finishTime/.32)):flightSize()
@@ -1684,7 +1768,8 @@ function fieldArt(){
  const x=leftHand?52:428
  c.save()
  if(Math.abs(p.x-x)<74&&p.y>H-210)c.globalAlpha=.33
- icon('ult',x,H-147,34,p.spent);icon('bomb',x,H-60,39,!p.bombs)
+ if(approach)c.globalAlpha*=.48
+ icon('ult',x,H-147,34,p.spent||!!approach);icon('bomb',x,H-60,39,!p.bombs||!!approach)
  c.restore()
  if(inFlight()){
   dot(p.x,p.y,P.hit+2,'#09375b');dot(p.x,p.y,P.hit+.3,'#5afaff');dot(p.x,p.y,1.7,'white')
@@ -1749,7 +1834,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE 01 · v007</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE 01 · v008</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -1905,18 +1990,21 @@ function savedFlight(){
    ![s.p.x,s.p.y,s.p.hp,s.p.power,s.height,s.stageTime,s.elapsed,s.nextId,s.score,s.kills].every(Number.isFinite)||
    ![s.enemies,s.items,s.shots,s.red,s.delayed].every(Array.isArray)||
    (s.mode==='boss')!==s.enemies.some(e=>e.type==='whale'&&alive(e)))return null
+  if(s.approach!=null&&(s.mode!=='wave'||!Number.isFinite(s.approach.age)||
+    s.approach.age<0||s.approach.age>=WARNING_SECONDS||typeof s.approach.lower!=='boolean'))return null
   return cleanFlight(s)
  }catch{return null}
 }
 function suspendFlight(){
  if(!paused||!inFlight())return
- const ok=save('flight',JSON.stringify(cleanFlight({version:4,id:P.id,d:difficulty,mode,height:H,
+ const ok=save('flight',JSON.stringify(cleanFlight({version:4,id:P.id,d:difficulty,mode,height:H,approach,
   p,elapsed,stageTime,nextWave,nextId,kills,pattern,delayed,score,enemies,items,shots,red,net,storm,layerTime})))
  home()
  if(!ok)tip('기기 저장이 차단되어 이번 실행에서만 이어갈 수 있어요.')
 }
 function restoreFlight(s){
  ;({mode,p,elapsed,stageTime,nextWave,nextId,kills,pattern,delayed,score,enemies,items,shots,red,net,storm,layerTime}=s)
+ approach=s.approach??null
  p.continues=Number.isSafeInteger(p.continues)&&p.continues>=0?p.continues:0
  p.recovery??=0;p.passIds??=[]
  boss=enemies.find(e=>e.type==='whale')||null
@@ -1924,8 +2012,8 @@ function restoreFlight(s){
  p.y=clamp(p.y+H-s.height,flightTop(),H-30)
  save('flight','')
  refresh()
- if(!boss)preload(whaleImages)
- else if(personal())preload(radioImages)
+ if(!boss&&!approach)preload(whaleImages)
+ else if(boss&&personal())preload(radioImages)
 }
 
 </script>
@@ -2089,7 +2177,7 @@ const vibeKeys=['0','basic','strong']
 let vibe=({'0':0,basic:1,strong:2})[read('vibe')]??2
 let motorUntil=0,motorRank=0,lastPickup=-Infinity
 const patterns={
- item:[15,35],heavy:[35,65],bomb:[45,95],formation:[[40,40,70],[65,45,110]],
+ warning:[30,55],item:[15,35],heavy:[35,65],bomb:[45,95],formation:[[40,40,70],[65,45,110]],
  swallow:[[25,30,45],[45,35,80]],hawk:[[35,75,35,75,55],[60,50,60,50,90]],
  ox:[130,190],owl:[[20,45,60],[40,45,105]],hurt:[90,135],whale:[[60,40,140],[90,55,190]]
 }
@@ -2164,8 +2252,10 @@ const difficultyName=()=>difficulty===2?'어려움 시험':levels[difficulty].na
 const personal=()=>difficulty!==2&&linked(P)
 function refresh(){
  if(waiting)return
+ document.body.classList.toggle('menuView',mode==='title'||mode==='setup')
  const flying=inFlight()&&!paused
- controls.hidden=notice.hidden=!flying
+ controls.hidden=!flying;notice.hidden=!flying||!!approach
+ for(const key of ['bomb','ult'])el(key).setAttribute('aria-disabled',String(!!approach))
  controls.classList.toggle('left',leftHand)
  el('bomb').setAttribute('aria-label',P.bombName)
  el('ult').setAttribute('aria-label',P.ult)
@@ -2188,8 +2278,11 @@ function refresh(){
  if(mode==='setup')ui.querySelector('.setup-body').scrollTop=scroll
  if(mode==='title'&&!overlay)ui.querySelector('.selected')?.focus({preventScroll:true})
 }
+function clearMenuField(){
+ c.save();c.resetTransform();c.fillStyle='#000';c.fillRect(0,0,canvas.width,canvas.height);c.restore()
+}
 function home(){
- stopMotor()
+ clearMenuField();stopMotor()
  releaseExcept(['sky']);wipe();paused=false;overlay='';replay=false;stopEffects()
  mode='loading';waiting=false;failed=null
  prepare(['sky'],()=>{
@@ -2198,7 +2291,7 @@ function home(){
  })
 }
 function setup(){
- releaseExcept(['sky',...fleetArt]);wipe();paused=false;overlay='';replay=false;stopEffects()
+ clearMenuField();releaseExcept(['sky',...fleetArt]);wipe();paused=false;overlay='';replay=false;stopEffects()
  prepare(fleetArt,()=>{mode='setup';refresh()})
 }
 function story(pages){
@@ -2235,7 +2328,7 @@ function sortie(pl,d,skip=false,snapshot=null){
  overlay='';replay=false;stopEffects();P=pl;difficulty=d;paused=false
  const art=['sky',...fleetArt,...poses.slice(1).map(s=>P.id+s),...fieldImages]
  if(!skip&&personal())art.push('town','base','ivory')
- if(snapshot?.mode==='boss')art.push(...whaleImages)
+ if(snapshot?.mode==='boss'||snapshot?.approach)art.push(...whaleImages)
  releaseExcept(art);mode='loading'
  prepare(art,()=>{
   reset()
