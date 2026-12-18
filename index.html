@@ -168,7 +168,7 @@ body{height:100vh;height:100dvh}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="스토리 1~8장 비행 화면"></canvas>
- <div id="panel"><div class="loading">v011 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v013 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -1827,7 +1827,7 @@ function beginWreck(e,x,y,mark){
  wreck={size:flightSize(),x:e.x,y:e.y,w,h:h||w,hitX,hitY,
   hull:{track:e.track,type,art,w,h,face,mt,spin,late,armored,arrived,theta,x:e.x,y:e.y},
   cx:clamp(e.x*.78+hitX*.22,70,410),cy:clamp(e.y*.78+hitY*.22,104,H-115),
-  linked:personal(),mark:strike,plane:P.id,origin:[p.x,p.y],
+  story:difficulty!==2,linked:personal(),mark:strike,plane:P.id,origin:[p.x,p.y],
   wings:net?wingPositions(net.age):null,bomb:storm?[storm.x,storm.y]:null,
   peaked:strike?.ult?net?.age>(P.id==='ox'?1.916:2.6)+1e-8:storm&&storm.age>storm.climax+1e-8}
  enemies=[];effects=[];delayed=[]
@@ -1849,9 +1849,10 @@ function wreckStep(t,prev){
   tone(109,.84,.16,38);noise(.76,.32,260)
  }
  if(crossed(1.31))noise(.47,.082,950)
- if(w.linked){
+ // Every story victory has the same timing. Only a linked scene needs artwork.
+ if(w.story){
   if(t>=3.10-1e-8&&!w.received){
-   if(holdVictory(w)){finishTime=3.10;return}
+   if(w.linked&&holdVictory(w)){finishTime=3.10;return}
    w.received=true
    tone(1030,.145,.05,1110);noise(.42,.05,2800)
   }
@@ -2119,7 +2120,7 @@ function drawWreck(){
 function finishOverlay(){
  const t=finishTime
  if(t<1.55)return
- const fade=wreck.received?ease((t-3.1)/.51):0
+ const fade=wreck.linked&&wreck.ready&&wreck.received?ease((t-3.1)/.51):0
  if(fade>0){
   c.save();c.globalAlpha=fade
   drawScene(wreck.pages[0],0)
@@ -2763,7 +2764,7 @@ function fieldArt(){
  if(boss?.action==='warn')drawDashTarget(boss)
  if(boss?.zones)drawZones(boss)
  if(approach)drawWarning()
- if(mode==='between'&&!personal()){
+ if(mode==='between'&&!wreck.story){
   c.save();c.globalAlpha=Math.min(1,clearAge*6,(CLEAR_TIME-clearAge)/.4)
   box(0,105,480,74,0,grad(105,74,['#0a173800','#0a1738ee','#0a1738ee','#0a173800']))
   letter('STAGE CLEAR  ·  '+currentStage().short+' 격파',240,142,23,'#ffe1a4','center')
@@ -2824,7 +2825,7 @@ function fieldArt(){
  }
 
  c.restore()
- if(ending){if(mode==='victory'&&wreck.linked)finishOverlay();return}
+ if(ending){if(mode==='victory'&&wreck.story)finishOverlay();return}
  topHud()
  if(downed())return
  flightRadio()
@@ -2902,7 +2903,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE 0'+stage+' · v012</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE 0'+stage+' · v013</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -3977,6 +3978,7 @@ function sortie(pl,d,skip=false,snapshot=null,checkpoint=false){
    if(checkpoint)startChapter()
   }
   else if(!skip&&personal())story(swallowOpening)
+  else if(!skip&&difficulty!==2&&P.pilot.id==='maru')story([{intro:true,bg:'sky',actor:P.portrait,who:'강마루 · 매',line:'3년 전엔 나 혼자 돌아왔다. 이번엔 다 데리고 돌아간다.'}])
   else startWave()
  })
 }
