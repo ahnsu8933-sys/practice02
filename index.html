@@ -230,7 +230,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="스토리 1~33장 비행 화면"></canvas>
- <div id="panel"><div class="loading">v020 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v021 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -3162,7 +3162,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v020</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v021</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -4262,7 +4262,7 @@ const ships=['carrier','battleship'].map((id,i)=>{
   const key='act2_'+id+'_'+s
   labels[key]=name+' · '+['선체',i?'충전':'출격구','격노','격파'][j];return key
  })
- return {id,name,short:name.split(' ')[1],sky:'act2_depths',art,hp:i?560:496,points:2800,width:i?275:310,ratio:458/800}
+ return {id,name,short:name.split(' ')[1],sky:'act2_depths',art,hp:i?560:496,points:2800,width:i?216:240,ratio:458/800}
 })
 function recoveryStage(i){
  const bonus=stage*2000
@@ -4468,6 +4468,20 @@ function resumeRecovery(s){
  P=s.craft?boardPlane(s.craft,s.orig):original(s.orig)
  difficulty=s.d;stage=s.stage;reset()
  restoreFlight(s,true)
+ // Old saves carry absolute hull and gun dimensions. Keep fired shots and detached claws in flight.
+ if(camp.chStage===0||camp.chStage===1){
+  const spec=ships[camp.chStage]
+  if(boss?.type===spec.id&&boss.w!==spec.width){
+   boss.w=spec.width;boss.h=boss.w*spec.ratio;boss.r=boss.w*.4
+   for(const g of boss.guns||[]){
+    g.x=boss.x+g.s*.27*boss.w;g.y=boss.y+.41*boss.h
+   }
+  }
+  if(wreck?.hull?.type===spec.id){
+   wreck.w=wreck.hull.w=spec.width
+   wreck.h= wreck.hull.h=spec.width*spec.ratio
+  }
+ }
  ;({clock,finishTime,clearAge,wreck,effects,shake,pickupLabels}=s)
  if(camp.phase!=='flight'){openRecovery(camp.phase,s.scene);return}
  const art=combatImages()
