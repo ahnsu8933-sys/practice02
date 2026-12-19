@@ -46,6 +46,15 @@ button.primary,button[aria-pressed=true]{color:#3f210d;background:linear-gradien
 .talk p{margin:9px 0 0;line-height:1.6;font-size:19px;word-break:keep-all;color:#fff7e8}
 .talk footer{position:absolute;bottom:13px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:center;color:#dfbe8a;font-size:14px}
 .talk button{box-shadow:none;border:0;background:none;padding:3px;font-size:16px;color:#ffe49e}
+.talk.cutin{left:0;width:480px;bottom:auto;min-height:0;border-radius:0 0 14px 14px;background:linear-gradient(155deg,#1b2d49fa,#0a1226fc 82%);border:2px solid #efb867;border-top:1px solid #efb86788;box-shadow:0 10px 28px #040919c8,inset 0 0 0 2px #101626;padding:12px 18px 46px;display:flex;flex-direction:column;overflow:hidden}
+.talk.cutin header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.talk.cutin header span{color:#dfbe8a;font-size:13px;flex-shrink:0}
+.talk.cutin b{font-size:15px}
+.talk.cutin p{margin:6px 0 0;font-size:16px;line-height:1.45;word-break:keep-all;overflow-y:auto}
+.talk.cutin footer{bottom:8px;left:18px;right:18px}
+.talk.cutin button{min-height:36px;padding:4px 10px;font-size:15px}
+.talk.cutin .cutin-skip{color:#b4c8dc;font-size:14px}
+.talk.cutin .cutin-next{color:#ffe49e;font-size:16px}
 #notice{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-size:17px;color:#fff8dc;text-shadow:0 2px 5px black;font-weight:bold;pointer-events:none;white-space:nowrap}
 #notice.under-radio{top:248px}
 #notice:not(:empty){background:#111d37dd;padding:7px 20px;border:1px solid #ffce7a99;border-radius:24px}
@@ -208,7 +217,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="스토리 1~29장 비행 화면"></canvas>
- <div id="panel"><div class="loading">v014 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v016 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -775,8 +784,8 @@ const hawkOpening=[
  {bg:'midnight',actor:'reunion',who:'강마루',line:twinReplies.maru[0]}
 ]
 const hawkEnding=[
- {bg:'midnight',...twinReturn},
- {bg:'midnight',actor:'salute',who:'강마루',line:twinReplies.maru[1]}
+ {bg:'midnight',actor:'salute',fixed:true,...twinReturn},
+ {bg:'midnight',actor:'salute',fixed:true,who:'강마루',line:twinReplies.maru[1]}
 ]
 function endingRadio(pl){
  if(stage>=3)return chapterEnding(stage,pl)
@@ -823,7 +832,7 @@ function chapterEnding(n,pl){
   for(const line of ep.report)lines.push({who:pl.pilot.name,line})
   lines.push({who:'1부 결말 · '+ep.title,line:ep.lines.join('<br>'),ending:true})
  }
- return lines.map((m,i)=>({...m,bg:s.sky,actor:i?actor:null,fixed:i>1,no:n}))
+ return lines.map((m,i)=>({...m,bg:s.sky,actor,fixed:!!actor,no:n}))
 }
 function radioText(reply){
  if(stage<3)return reply?(stage===1?pilotRadio:twinReplies)[P.pilot.id][0]:stage===1?broadcast:twinCall
@@ -981,12 +990,12 @@ function flightRadio(){
  c.restore()
 }
 
-// Draw beneath aircraft, items and the collision marker. No DOM input surface.
+// Fixed at 40% of logical playfield height (10% above center), above aircraft, hit point and skills.
 function drawWarning(){
- const t=approach.age,compact=net&&net.age<1.6
+ const t=approach.age
  const reveal=ease(t/.18),close=1-ease((t-1.75)/.25)
  if(close<=0)return
- const h=compact?42:112,y=compact?120:H*(approach.lower?.60:.38)
+ const h=84,y=H*.40
  const beat=Math.max(0,1-Math.abs(t-.45)/.16)
  const pulse=reduced?.16:.31+.21*Math.cos((t-.45)*Math.PI*3.6)+.46*beat
  c.save()
@@ -995,12 +1004,12 @@ function drawWarning(){
  c.beginPath()
  const span=240*reveal
  c.rect(0,-h/2,span,h);c.rect(480-span,-h/2,span,h);c.clip()
- const fill=grad(-h/2,h,['#57031beb','#790c26dd','#480519f2'])
+ const fill=grad(-h/2,h,['#490216','#6b0a22','#3d0314'])
  box(0,-h/2,480,h,0,fill)
- const band=compact?4:10
+ const band=8
  for(const sign of [-1,1]){
   const yy=sign<0?-h/2:h/2-band
-  box(0,yy,480,band,0,'#370414')
+  box(0,yy,480,band,0,'#320311')
   const dx=reduced?0:sign*(t*61%38)
   for(let k=-2;k<=14;k++){
    const x=dx+k*38
@@ -1011,15 +1020,14 @@ function drawWarning(){
  }
  c.globalAlpha=ease((t-.045)/.13)
  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
- c.shadowColor='#300114';c.shadowBlur=6;c.shadowOffsetY=3
- const title=compact?'WARNING   ·   '+stageBossName()+' 접근 중':'WARNING'
- c.font='1000 '+(compact?19:48)+'px "Arial Black","Malgun Gothic",sans-serif'
- const ty=compact?0:-12
- c.lineWidth=compact?1:2;c.strokeStyle='#450615';c.strokeText(title,240,ty,454)
+ c.shadowColor='#2b0112';c.shadowBlur=6;c.shadowOffsetY=2
+ c.font='1000 36px "Arial Black","Malgun Gothic",sans-serif'
+ const ty=-10
+ c.lineWidth=2;c.strokeStyle='#3c0512';c.strokeText('WARNING',240,ty,454)
  c.fillStyle='rgb(255,'+Math.round(191+pulse*53)+','+Math.round(199+pulse*31)+')'
- c.strokeStyle=c.fillStyle;c.lineWidth=compact?.4:1.8;c.strokeText(title,240,ty,454)
- c.fillText(title,240,ty,454)
- if(!compact)letter(stageBossName()+' 접근 중',240,27,18,'#fff1d9','center',440)
+ c.strokeStyle=c.fillStyle;c.lineWidth=1.5;c.strokeText('WARNING',240,ty,454)
+ c.fillText('WARNING',240,ty,454)
+ letter(stageBossName()+' 접근 중',240,20,16,'#fff1d9','center',440)
  c.restore()
 }
 
@@ -1251,8 +1259,8 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 let mode='loading',paused=false,D,p,boss,enemies,shots,red,items,effects,score,elapsed,nextWave,stageTime,kills,clock=0
 let net,storm,noticeTime,shake,finishTime,chapter,scene,sceneTime,layerTime=0
 const keys=new Set()
-let escortClock=1,pickupLabels=[],emergency=null,moonTail=null
-let approach=null
+let escortClock=1,pickupLabels=[],emergency=null,moonTail=null,bombTail=null
+let approach=null,cutin=null
 let drag=null,nextId=0,pattern=0,delayed=[]
 function reset(){
  D=levels[difficulty]
@@ -1263,10 +1271,10 @@ function reset(){
  wipe()
 }
 function wipe({keepFlight=false,keepInput=false}={}){
- escortClock=1;emergency=moonTail=null
+ escortClock=1;emergency=moonTail=bombTail=null
  if(!keepFlight){items=[];pickupLabels=[]}
  if(!keepInput){keys.clear();drag=null}
- approach=null;boss=net=storm=null;delayed=[]
+ approach=null;cutin=null;boss=net=storm=null;delayed=[]
  enemies=[];shots=[];red=[];effects=[]
  notice.textContent='';noticeTime=0
 }
@@ -1567,7 +1575,7 @@ function chooseRevival(resume){
 function finish(result,e,x,y,mark){
  if(!inFlight())return
  beginWreck(e,x,y,mark)
- emergency=moonTail=null
+ emergency=moonTail=bombTail=null
  // Commit loot before any asynchronous ending or next-chapter load.
  items=items.filter(it=>!it.dead)
  if(stage!==stages.length){
@@ -1625,6 +1633,17 @@ function update(dt){
  if(paused||waiting||mode==='revive')return
  clock+=dt
  if(mode==='radio'){sceneTime+=dt;finishTime+=dt;layerTime+=dt*.5;return}
+ if(mode==='cutin'){
+  layerTime+=dt;sceneTime+=dt
+  if(cutin){
+   cutin.age+=dt
+   if(cutin.closing){
+    cutin.closeAge+=dt
+    if(cutin.closeAge>=.15-1e-8){const done=cutin.done;cutin=null;done()}
+   }
+  }
+  return
+ }
  if(mode==='story'){sceneTime+=dt;return}
  if(mode==='title'||mode==='help'){layerTime+=dt*.22;return}
  if(!inFlight()&&mode!=='falling'&&mode!=='victory')return
@@ -1715,7 +1734,6 @@ function update(dt){
  if(p.inv<=0&&enemies.some(e=>contact(e)&&!p.passIds?.includes(e.uid)))hurt()
  if(mode==='wave'&&!approach&&elapsed>=WAVE_END&&!enemies.length)closeWave()
  if(approach){
-  if(Math.abs(p.y-H*.38)<56+flightSize()*.52)approach.lower=true
   // The boss is created after the last warning step, with age and attack clocks untouched.
   if(warningAtStart)advanceWarning(dt)
  }
@@ -1852,6 +1870,11 @@ function skillEvent(fx,a){
 }
 function updateSkills(dt){
  if(moonTail&&(moonTail.age+=dt)>=2.2)moonTail=null
+ if(bombTail){
+  bombTail.age+=dt
+  bombTail.flares=bombTail.flares.filter(a=>bombTail.age-a.start<.55)
+  if(bombTail.age>=bombTail.duration-1e-8)bombTail=null
+ }
  p.bombGlow=Math.max(0,(p.bombGlow||0)-dt)
  for(const fx of [storm,net]){
   if(!fx)continue
@@ -1871,8 +1894,11 @@ function updateSkills(dt){
   }
   fx.flares=fx.flares.filter(a=>fx.age-a.start<.55)
   if(fx.age>=fx.duration){
-   if(fx===storm)storm=null
-   else net=null
+   if(fx===storm){
+    const end=stage>8?Math.max(fx.duration,(fx.climax??0)+.52):fx.duration
+    if(fx.age<end-1e-8)bombTail={...fx,events:[],duration:end,tail:true}
+    storm=null
+   }else net=null
   }
  }
 }
@@ -1934,7 +1960,7 @@ function wreckStep(t,prev){
    w.received=true
    tone(1030,.145,.05,1110);noise(.42,.05,2800)
   }
-  if(t>=3.65-1e-8)afterVictory()
+  if(t>=(w.linked?3.41:3.65)-1e-8)afterVictory()
  }else{
   if(stage===1&&crossed(1.45)){noise(.58,.09,1700);tone(986,.14,.055,1180,'triangle')}
   if(t>=(stage===1?2.2:1.9)-1e-8)afterVictory()
@@ -2199,7 +2225,7 @@ function drawWreck(){
 function finishOverlay(){
  const t=finishTime
  if(t<1.55)return
- const fade=wreck.linked&&wreck.ready&&wreck.received?ease((t-3.1)/.51):0
+ const fade=wreck.linked&&wreck.ready&&wreck.received?ease((t-3.10)/.31):0
  if(fade>0){
   c.save();c.globalAlpha=fade
   drawScene(wreck.pages[0],0)
@@ -2758,6 +2784,67 @@ function drawScene(s,sceneTime){
   sprite(s.actor,night?240:224,H-169-height/2+Math.max(0,1-4*t)*14,height*img.width/img.height,night||s.actor==='out1'?ease(t/.32):1)
  }
 }
+const cutinBgFocus={town:.42,sky:.45,midnight:.44,squall:.45,act2_depths:.48}
+const cutinActorFocus={reunion:.34,drawing:.35,signal:.34}
+function drawCutin(){
+ if(!cutin||!chapter)return
+ const s=chapter[scene],{top,artH}=cutinBox()
+ const a=cutin.closing?1-ease(cutin.closeAge/.15):ease(cutin.age/.18)
+ const dy=(1-a)*-14
+ c.save()
+ c.globalAlpha=a
+ c.beginPath();c.rect(0,top+dy,480,artH);c.clip()
+ const bg=im[s.bg]
+ if(bg){
+  const z=1+Math.min(.03,sceneTime*.005)
+  const sc=Math.max(480/bg.width,artH/bg.height)*z
+  const dw=bg.width*sc,dh=bg.height*sc
+  const fy=cutinBgFocus[s.bg]??.45
+  const cy=top+dy+artH/2-(fy-.5)*(dh-artH)
+  c.drawImage(bg,240-dw/2,clamp(cy-dh/2,top+dy+artH-dh,top+dy),dw,dh)
+ }else box(0,top+dy,480,artH,0,'#0e1930')
+ box(0,top+dy,480,artH,0,grad(top+dy,artH,['#09142a88','#12143200','#12143218','#0c1528c4']))
+ if(s.actor==='reunion'){
+  for(const sign of [-1,1]){
+   const x=375+sign*30,y=top+dy+artH*.26
+   glow(x,y,13,sign===1?'#ff8349':'#76dfff',.75+.15*Math.cos(clock*4))
+   dot(x,y,2,'#fffada')
+  }
+ }
+ if(s.craft){
+  const st=stages[s.craft-1],ch=st.width*st.ratio,k=Math.min(1,artH*.76/Math.max(1,ch))
+  const cy=top+dy+artH*.52
+  c.save();c.translate(240,cy);c.scale(k,k);c.translate(-240,-cy)
+  displayCraft(s.craft,cy)
+  c.restore()
+ }
+ if(s.pair){
+  const drift=4*Math.sin(sceneTime*1.4),w=Math.min(112,artH*.52),cy=top+dy+artH*.52+drift
+  sprite('moon',166,cy,w);sprite('sun',314,cy,w)
+ }
+ if(s.actor==='ivory'){
+  sprite('ivory',240,top+dy+artH*.52,Math.min(330,artH*1.28),.97,-.35)
+ }else if(s.actor&&im[s.actor]){
+  const img=im[s.actor],focus=cutinActorFocus[s.actor]
+  if(focus!==undefined){
+   const dh=Math.max(artH*1.38,300),dw=dh*img.width/img.height
+   const y0=clamp(top+dy+artH*.44-dh*focus,top+dy+artH-dh,top+dy)
+   c.drawImage(img,240-dw/2,y0,dw,dh)
+  }else{
+   const dh=artH*1.04,dw=dh*img.width/img.height
+   c.drawImage(img,240-dw/2,top+dy+artH-dh+8,dw,dh)
+  }
+ }else if(stage>8&&camp?.phase==='shadow'&&camp.craft&&im[artKey(P.id)]){
+  const k=artKey(P.id),img=im[k],w=Math.min(250,artH*.76*img.width/img.height)
+  const cy=top+dy+artH*.52+4*Math.sin(sceneTime*2)
+  glow(240,cy,Math.min(145,artH*.66),P.look.accent,.4)
+  sprite(k,240,cy,w)
+ }
+ beam(0,top+dy+1,480,top+dy+1,'#efb867',2)
+ beam(0,top+dy+artH-1,480,top+dy+artH-1,'#efb86788',1)
+ c.restore()
+ syncCutinUI()
+}
 function arcLine(x,y,ex,ey){
  c.save();c.beginPath();c.moveTo(x,y)
  for(let j=1;j<13;j++){
@@ -2862,7 +2949,6 @@ function fieldArt(){
  if(boss?.cue){phaseSparks(boss.cue);if(!emergency)drawPhase(boss.cue)}
  if(boss?.action==='warn')drawDashTarget(boss)
  if(boss?.zones)drawZones(boss)
- if(approach)drawWarning()
  if(mode==='between'&&!wreck.story){
   c.save();c.globalAlpha=Math.min(1,clearAge*6,(CLEAR_TIME-clearAge)/.4)
   box(0,105,480,74,0,grad(105,74,['#0a173800','#0a1738ee','#0a1738ee','#0a173800']))
@@ -2926,8 +3012,12 @@ function fieldArt(){
 
  c.restore()
  if(ending){if(mode==='victory'&&wreck.story)finishOverlay();return}
+ if(inFlight()){
+  dot(p.x,p.y,P.hit+2,'#09375b');dot(p.x,p.y,P.hit+.3,'#5afaff');dot(p.x,p.y,1.7,'white')
+ }
+ if(approach)drawWarning()
  topHud()
- if(downed())return
+ if(downed()||mode==='cutin')return
  flightRadio()
  const x=leftHand?52:428
  c.save()
@@ -2936,14 +3026,12 @@ function fieldArt(){
  if(locked)c.globalAlpha*=.48
  icon('ult',x,H-147,34,p.spent||locked);icon('bomb',x,H-60,39,!p.bombs||locked)
  c.restore()
- if(inFlight()){
-  dot(p.x,p.y,P.hit+2,'#09375b');dot(p.x,p.y,P.hit+.3,'#5afaff');dot(p.x,p.y,1.7,'white')
- }
 }
 function draw(){
  c.setTransform(scale,0,0,scale,0,0)
  if(waiting||mode==='loading'||mode==='setup'||mode==='title')return
  if(mode==='hangar')return
+ if(mode==='cutin'){fieldArt();drawCutin();return}
  if(mode==='story'&&stage>8)drawRecovery()
  else if(mode==='story')drawStory()
  else if(mode==='over'||mode==='clear'){cover(currentStage().sky);return}
@@ -3005,7 +3093,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v014</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v016</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -3497,9 +3585,11 @@ function clearStep(dt){
 }
 function startChapter(){
  if(!personal()){startWave();return}
- mode='loading'
  const opening=stage===2?hawkOpening:linkedOpening(stage)
- prepare(opening.map(s=>s.actor).filter(Boolean),()=>story(opening))
+ const art=opening.map(s=>s.actor).filter(Boolean)
+ if(art.every(k=>im[k])){openCutin(opening,startWave);return}
+ mode='loading'
+ prepare(art,()=>openCutin(opening,startWave))
 }
 function nightWave(){
  const n=pattern++,side=n%2?1:-1
@@ -4160,7 +4250,12 @@ function openRecovery(phase,index=0){
  if(bay){camp.craft=null;camp.chStage=-1;P=original(camp.orig);slot=0;detail=-1}
  if(!replay)saveRecovery(false,phase==='intro'&&index===0)
  const art=bay?['act2_hangar',...camp.pool.map(artKey)]:['act2_depths',P.portrait,...(camp.craft?[artKey(P.id)]:[])]
- if(phase==='shadow')art.push(...combatImages())
+ if(phase==='shadow'){
+  art.push(...combatImages())
+  const launch=()=>{openCutin(recoveryPages(),()=>{camp.phase='flight';mode='wave';startWarning();saveRecovery()});if(index){scene=index;refresh()}}
+  if(art.every(k=>im[k])){launch();return}
+  mode='loading';releaseExcept(art);prepare(art,launch);return
+ }
 
  mode='loading';releaseExcept(art)
  prepare(art,()=>{
@@ -4462,12 +4557,14 @@ function recoveryWings(t){
 }
 function drawRecoverySkills(){
  const col=tint[P.id],cx=240,cy=H*.38
- for(const fx of [storm,net]){
+ for(const fx of [storm,bombTail,net]){
   if(!fx)continue
   const t=fx.age,ult=fx===net
+  const visualEnd=ult?fx.duration:Math.max(fx.duration,(fx.climax??0)+.52)
   const group=ult?recoveryWings(t):[[fx.x,fx.y]],targets=enemies.filter(e=>onField(e))
   const modeKey=ult?P.formation:P.bomb
-  c.save();c.globalAlpha*=clamp((fx.duration-t)*2,0,1)
+  c.save()
+  c.save();c.globalAlpha*=ult?clamp((fx.duration-t)*2,0,1):clamp((visualEnd-t)/.52,0,1)
   const rays=(x,y,u,v,color)=>{beam(x,y,u,v,color+'62',16);beam(x,y,u,v,'#fff5dc',2)}
   const swarm=(x,y,u,v,j)=>{
    const r=(t*2.8+j*.24)%1
@@ -4520,16 +4617,24 @@ function drawRecoverySkills(){
      }
    }
   }
+  c.restore()
   if(ult){
+   c.save();c.globalAlpha*=clamp((fx.duration-t)*2,0,1)
    formationFinish(t,group)
    const art=wingArt()
    group.forEach(([x,y],i)=>{
     const w=Math.min(supportSize(t),455/art.length)
     glow(x,y,w*.83,col,.48);sprite(art[i],x,y,w)
    })
+   c.restore()
   }else{
    const d=t-fx.climax
-   if(d>=0&&d<.52){glow(cx,cy,360,col,1-d/.52);starburst(cx,cy,235,col,d);front(cx,cy,d*920,col,7)}
+   if(d>=0&&d<.52){
+    const k=1-d/.52
+    c.save();c.globalAlpha*=k
+    glow(cx,cy,360,col,1);starburst(cx,cy,235,col,d);front(cx,cy,d*920,col,7)
+    c.restore()
+   }
   }
   for(const a of fx.flares)drawImpact(a,t-a.start)
   c.restore()
@@ -4733,7 +4838,13 @@ function refresh(){
   const line=chapter[scene]
   panel.innerHTML='<section class="talk radio" data-do="next" aria-live="polite"><b>'+line.who+'</b><p>'+line.line+'</p><footer>'+button('skip','건너뛰기')+button('next',scene===chapter.length-1?lastAction+'　▸':'다음　▸')+'</footer></section>'
  }
- if(mode==='story'&&stage>8)recoveryPanel()
+ if(mode==='cutin'){
+  const s=chapter[scene],{top,artH,boxH}=cutinBox()
+  const shadow=stage>8&&camp?.phase==='shadow'
+  const action=scene+1<chapter.length?'다음':shadow?'교전':'출격'
+  panel.innerHTML='<section class="talk cutin" data-do="next" aria-live="polite" style="top:'+(top+artH)+'px;height:'+boxH+'px"><header><b>'+s.who+'</b><span>'+(scene+1)+' / '+chapter.length+'</span></header><p>'+s.line+'</p><footer>'+button('skip','건너뛰기','cutin-skip')+button('next',action+'　▸','cutin-next')+'</footer></section>'
+  syncCutinUI()
+ }else if(mode==='story'&&stage>8)recoveryPanel()
  else if(mode==='story'){
   const s=chapter[scene],intro=chapter===swallowOpening||chapter===hawkOpening||chapter[0]?.intro,order=chapter===briefing
   const action=scene+1<chapter.length?'다음':intro?'출격':order||replay?'돌아가기':lastAction
@@ -4767,6 +4878,26 @@ function setup(){
  stage=1;clearMenuField();wreck=null;chapter=null;stopMotor();releaseExcept(['sky',...fleetArt]);wipe();paused=false;overlay='';replay=false;stopEffects()
  prepare(['sky',...fleetArt],()=>{mode='setup';refresh()})
 }
+function cutinBox(){
+ const top=92,total=Math.round(H*.475),boxH=Math.max(152,Math.round(total*.44))
+ return {top,artH:total-boxH,boxH,total}
+}
+function syncCutinUI(){
+ const boxEl=panel.querySelector('.talk.cutin')
+ if(!boxEl||!cutin)return
+ const {top,artH,boxH}=cutinBox()
+ const a=cutin.closing?1-ease(cutin.closeAge/.15):ease(cutin.age/.18)
+ boxEl.style.top=(top+artH)+'px'
+ boxEl.style.height=boxH+'px'
+ boxEl.style.opacity=a.toFixed(4)
+ boxEl.style.transform='translateY('+((1-a)*-14).toFixed(2)+'px)'
+}
+function openCutin(pages,done){
+ keys.clear();drag=null;notice.textContent='';noticeTime=0
+ mode='cutin';chapter=pages;scene=sceneTime=0;storyReady=performance.now()+230
+ cutin={age:0,closing:false,closeAge:0,done}
+ refresh()
+}
 function story(pages){
  wipe({keepFlight:true});mode='story';chapter=pages;scene=sceneTime=0;storyReady=performance.now()+230;refresh()
 }
@@ -4776,16 +4907,18 @@ function readBriefing(i){
  mode='loading';releaseExcept(art)
  prepare(art,()=>{story(briefing);scene=i;refresh()})
 }
-function reading(){return mode==='story'||mode==='radio'}
+function reading(){return mode==='story'||mode==='radio'||mode==='cutin'}
 // Read the first image during the wreck, without suspending animation or showing a menu.
 function primeVictory(w){
  w.pages=stage===1?swallowEnding:stage===2?hawkEnding:chapterEnding(stage,P)
- const key=w.pages[0].bg,token=generation
- if(im[key]){w.ready=true;return}
- fetchImage(key).then(img=>{
+ const keys=[...new Set([w.pages[0].bg,w.pages[0].actor].filter(Boolean))]
+ const token=generation,missing=keys.filter(k=>!im[k])
+ if(!missing.length){w.ready=true;return}
+ Promise.all(missing.map(k=>fetchImage(k).then(img=>[k,img],()=>{throw k}))).then(pairs=>{
   if(w!==wreck||generation!==token)return
-  im[key]=img;w.ready=true
- },()=>{if(w===wreck&&generation===token)w.missing=key})
+  for(const [k,img] of pairs)im[k]=img
+  w.ready=true
+ },key=>{if(w===wreck&&generation===token)w.missing=key})
 }
 function holdVictory(w){
  if(!w.pages)primeVictory(w)
@@ -4814,7 +4947,7 @@ function afterVictory(){
  }
  if(difficulty===2){leaveChapter();return}
  const pages=wreck.pages
- releaseExcept([...combatImages(),pages[0].bg])
+ releaseExcept([...combatImages(),pages[0].bg,pages[0].actor].filter(Boolean))
  story(pages)
  // A skip never has to wait for the reply portrait.
  const actor=pages[1].actor,token=generation
@@ -4823,7 +4956,18 @@ function afterVictory(){
  },()=>{})
 }
 function advance(skip){
- if(waiting||!reading()||performance.now()<storyReady)return
+ if(waiting||!reading()||performance.now()<storyReady||cutin?.closing)return
+ if(mode==='cutin'){
+  if(!skip&&scene+1<chapter.length){
+   const prev=chapter[scene],next=chapter[scene+1]
+   const same=prev.bg===next.bg&&prev.actor===next.actor&&prev.craft===next.craft&&prev.pair===next.pair
+   scene++;if(!same)sceneTime=0;storyReady=performance.now()+230
+   if(stage>8)saveRecovery()
+   refresh();return
+  }
+  cutin.closing=true;cutin.closeAge=0
+  return
+ }
  if(stage>8){advanceRecovery(skip);return}
  if(mode==='story'&&wreck?.pages===chapter&&scene===0&&(!skip||chapter.at(-1).ending)){
   const actor=chapter[1].actor
@@ -4859,8 +5003,8 @@ function sortie(pl,d,skip=false,snapshot=null,checkpoint=false){
    restoreFlight(snapshot,checkpoint)
    if(checkpoint)startChapter()
   }
-  else if(!skip&&personal())story(swallowOpening)
-  else if(!skip&&difficulty!==2&&P.pilot.id==='maru')story([{intro:true,bg:'sky',actor:P.portrait,who:'강마루 · 매',line:'3년 전엔 나 혼자 돌아왔다. 이번엔 다 데리고 돌아간다.'}])
+  else if(!skip&&personal())openCutin(swallowOpening,startWave)
+  else if(!skip&&difficulty!==2&&P.pilot.id==='maru')openCutin([{intro:true,bg:'sky',actor:P.portrait,who:'강마루 · 매',line:'3년 전엔 나 혼자 돌아왔다. 이번엔 다 데리고 돌아간다.'}],startWave)
   else startWave()
  })
 }
