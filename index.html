@@ -1025,7 +1025,7 @@ function drawWarning(){
 
 // Combat-time feedback, below hostile fire and danger markers.
 function drawPhase(q){
- const blue=encounter()===8,ink=blue?'#67e5ff':'#ff4758'
+ const blue=q.blue??(encounter()===8),ink=blue?'#67e5ff':'#ff4758'
  const title=blue?'장갑 붕괴':encounter()===2?'분노':'격노'
  const detail=blue?'폭풍눈의 중심부가 드러났어요':encounter()===2?'남은 전투기가 빨라져요':currentStage().short+'의 공격이 거세져요'
  const y=phaseBandY()
@@ -1046,7 +1046,7 @@ function drawPhase(q){
 }
 function phaseSparks(q){
  if(q.age>=.72)return
- const blue=encounter()===8,t=q.age/.72
+ const blue=q.blue??(encounter()===8),t=q.age/.72
  c.save();c.translate(q.x,q.y);c.globalAlpha=(1-t)*(reduced?.55:1)
  pulseRing(0,0,36+(reduced?94:265)*ease(t),blue?'#64eaff':'#ff324b',7-5*t)
  for(let i=0;i<16;i++){
@@ -1079,7 +1079,7 @@ function emergencyGauge(expanded){
    }
   }else{
    box(68,97,300,25,5,'#641526')
-   letter(encounter()===8?'노출':'격노',94,110,14,'#ffb59a','center')
+   letter(encounter()===8&&!boss.late?'노출':'격노',94,110,14,'#ffb59a','center')
    letter(name,239,110,18,'#ffe69a','center',243)
   }
  }else if(t>=2-1e-8){
@@ -1280,7 +1280,7 @@ function stageLabel(){
 }
 // The warning belongs to the wave. Age zero is an active, resumable warning.
 function closeWave(){
- if(stage>8&&camp.chStage===2){openRecovery('shadow');return}
+ if(stage>8&&camp.chStage===2){keys.clear();drag=null;openRecovery('shadow');return}
  if(stage===1&&!whaleImages.every(k=>im[k]))prepare(whaleImages,startWarning)
  else startWarning()
 }
@@ -1362,7 +1362,7 @@ function ring(x,y,n,s,a=0){
  for(let i=0;i<n;i++)bullet(x,y,a+i*2*pi/n,s)
 }
 function alive(e){return !e.dead&&e.hp>0}
-function untargetable(e){return e.armored||e.arrived===false||e.minion&&e.age<.55}
+function untargetable(e){return e.claw&&e.age<.38||e.armored||e.arrived===false||e.minion&&e.age<.55}
 function onField(e,dy=0){return alive(e)&&!untargetable(e)&&e.x>=0&&e.x<480&&e.y>=0&&e.y+dy<H}
 // One clock for the entire encounter, including twins and detachable turrets.
 function launchEscorts(dt){
@@ -1452,15 +1452,15 @@ function flyWhale(b,dt){
  }
 }
 function signalPhase(e){
- const blue=encounter()===8
- e.cue={age:0,duration:blue?1.8:encounter()===2?1.6:1.7,x:e.x,y:e.y}
+ const blue=encounter()===8&&!e.late
+ e.cue={blue,age:0,duration:blue?1.8:encounter()===2?1.6:1.7,x:e.x,y:e.y}
  red=[]
  shake=.26
  tone(blue?260:164,.48,.09,blue?660:43,'triangle')
  pulse('heavy',2)
 }
 function resolvePhase(){
- if(!boss||!alive(boss)||encounter()===8)return
+ if(!boss||!alive(boss)||stage===8||boss.armored)return
  if(encounter()===2){
   if(!boss.announce)return
   boss.announce=false
@@ -1532,7 +1532,7 @@ function touches(e,o,extra){
  return (x/(e.r+extra))**2+(y/(e.r*(e.type==='diver'?1.4:.87)+extra))**2<1
 }
 function contact(e){
- if(e.armored)return false
+ if(e.armored||e.claw&&e.age<.38)return false
  if(e.flagship||e.type==='turret'||e.minion||e.type==='twin')return touches(e,p,P.hit)
  return !e.dead&&(e===boss?!e.entering&&touches(e,p,P.hit):distance(e,p)<e.r*.8+P.hit+4)
 }
@@ -1561,8 +1561,8 @@ function chooseRevival(resume){
  p.x=clamp(p.x,18,462);p.y=clamp(p.y,flightTop(),H-30)
  p.hp=p.maxHp;if(stage<=2)p.bombs=Math.max(p.bombs,D.bombs)
  p.inv=p.shield=p.recovery=3;p.passIds=[];p.continues++
- if(stage>8)saveRecovery()
  red=[];shake=0;finishTime=0;refresh()
+ if(stage>8)saveRecovery()
 }
 function finish(result,e,x,y,mark){
  if(!inFlight())return
@@ -1657,7 +1657,7 @@ function update(dt){
    elapsed=Math.max(elapsed,WAVE_END);delayed=[]
    if(elapsed>=WAVE_LIMIT-1e-8||!enemies.some(alive)){
     closeWave()
-    if(waiting)return
+    if(waiting||!inFlight())return
    }
   }
   if(stage===1)for(const t of [10,25])if(elapsed>=t-1e-8&&elapsed-dt<t-1e-8&&(p.supplied||0)<t){
@@ -1999,7 +1999,7 @@ function wreckHull(w,t){
  else{
   // Separate the actual wings/deck from the stationary body with local clipping planes.
   for(const side of [-1,0,1]){
-   const n=side||1,k=b*(stage===1?.16:.19)
+   const n=side||1,k=e.type==='battleship'?0:b*(stage===1?.16:.19)
    const hinge=encounter()===6&&side?ease((t-(side<0?.15:.39))/.3):0
    const lift=encounter()===4&&!side?ease((t-.44)/.34)*18:0
    c.save()
@@ -2780,7 +2780,8 @@ function drawEnemy(e){
    trail.push({x:e.x,y:e.y,t:e.age});if(trail.length>4)trail.shift()
   }
   for(const a of trail)sprite(key,a.x,a.y-7,e.w,.12,e.type==='ace'?e.face-pi/2:0)
-  if(!lightEffects)c.filter='hue-rotate(255deg) saturate(1.65) brightness(.76)'
+  if(lightEffects){c.save();c.globalCompositeOperation='lighter';glow(e.x,e.y,e.w*.61,'#922aff',.76);c.restore()}
+  else c.filter='hue-rotate(255deg) saturate(1.65) brightness(.76)'
   c.shadowColor='#9955ff';c.shadowBlur=lightEffects?0:14
   enemyArt(e);c.restore()
   pulseRing(e.x,e.y,e.w*.12,'#c781ffa6',2)
@@ -3091,7 +3092,7 @@ function titleMenu(){
  '<header>'+formation+'<h1>구름바다<br>요격전</h1><div class="ribbon">리마스터</div></header>'+
  cards.map(([title,desc],i)=>item(i,'<i>'+(i+1)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span>'+(i===0?'<em>준비 중</em>':i===2?'<em>'+iconSvg('lock')+' 잠금</em>':''),'mode')).join('')+
  '<footer>'+item(3,iconSvg('gallery')+'<span><b>엔딩 갤러리</b><small>엔딩 · 무전</small></span>','tile')+
- item(4,iconSvg('records')+'<span><b>저장</b><small>이어하기 · 기록</small></span>'+(savedFlight()||savedFlight('checkpoint')?'<i class="dot"></i>':''),'tile')+'</footer></section>'
+ item(4,iconSvg('records')+'<span><b>저장</b><small>이어하기 · 기록</small></span>'+(savedFlight()||savedFlight('checkpoint')||recoveryButtons()?'<i class="dot"></i>':''),'tile')+'</footer></section>'
 }
 function picture(key,cls=''){
  return '<img class="'+cls+'" alt="" draggable="false" src="'+sources[key]+'">'
@@ -3136,9 +3137,10 @@ function popup(){
    button('revive','이 자리에서 이어하기','primary')+button('retire','비행 종료')+'</section></div>'
  }
  if(overlay==='recovery')content=recoveryMenu()
+ if(overlay==='replaceManual')content='<h2>수동 저장에서 이어갈까요?</h2><p>다음 자동 저장 때 이 조종사의 최근 진행이 교체돼요.</p>'+button('confirmManual','이어하기')
  if(overlay==='replace')content='<h2>새 회수 작전을 시작할까요?</h2><p>이 조종사의 기존 2부 진행과 수동 저장이 교체돼요. 갤러리는 유지돼요.</p>'+button('replaceYes','새로 시작')
  if(overlay==='result'&&camp)content=recoveryResult()
- else if(overlay==='result')content='<div class="kicker">STAGE 0'+stage+' · '+P.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'1부 요격 작전 완료':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong><p>격추 '+kills+'대　·　비행 '+Math.floor(stageTime)+'초<br>이어하기 '+p.continues+'회　·　최고 기록　'+fmt(record(P,difficulty))+'</p>'+(mode==='clear'&&difficulty!==2?button('act2','회수 작전 계속','primary'):'')+button('retry','다시 도전')+button('setup','기체 변경')+button('home','첫 화면')
+ else if(overlay==='result')content='<div class="kicker">STAGE '+stage+' · '+P.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'1부 요격 작전 완료':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong><p>격추 '+kills+'대　·　비행 '+Math.floor(stageTime)+'초<br>이어하기 '+p.continues+'회　·　최고 기록　'+fmt(record(P,difficulty))+'</p>'+(mode==='clear'&&difficulty!==2?button('act2','회수 작전 계속','primary'):'')+button('retry','다시 도전')+button('setup','기체 변경')+button('home','첫 화면')
  return '<div class="shade"><section class="modal">'+content+(['pause','result'].includes(overlay)?'':button('back','돌아가기','primary'))+'</section></div>'
 }
 
@@ -3655,6 +3657,9 @@ function flagshipHitbox(e,o,extra){
  if(e.type==='turret')return dx*dx+dy*dy<(e.r+extra)**2
  const ellipse=(a,b)=> (dx/(e.w*a+extra))**2+(dy/(e.h*b+extra))**2<1
  switch(e.type){
+  case 'battleship':return Math.abs(dx)<e.w*.4+extra&&dy>=-e.h*.43-extra&&dy<=extra||
+   Math.abs(Math.abs(dx)-e.w*.27)<e.w*.076+extra&&dy>0&&dy<e.h*.42+extra
+  case 'carrier':return ellipse(.47,.28)||Math.abs(dx)<e.w*.26+extra&&Math.abs(dy)<e.h*.325+extra
   case 'beacon':return ellipse(.39,.39)
   case 'ace':{
    const x=dx*Math.cos(e.face)+dy*Math.sin(e.face),y=dy*Math.cos(e.face)-dx*Math.sin(e.face)
@@ -3691,7 +3696,7 @@ function spiral(e,n,s){
 }
 function flyFlagship(e,dt){
  if(e.type==='carrier'||e.type==='battleship'){flyShip(e,dt);return}
- const fr=dt*fireRate()*.75
+ const fr=dt*fireRate()*.75*(e.type==='dread'&&e.late?1.2:1)
  if(e.type==='turret'){
   if(!boss||boss.uid!==e.parentId||!alive(boss)){e.dead=true;return}
   Object.assign(e,turretPose(boss,e.slot))
@@ -4070,9 +4075,9 @@ const growth=()=>stage<=8?stage-1:7+(stage-9)*.32
 const encounter=()=>stage<=8?stage:camp.chStage===2?1+BOSS_ORDER.indexOf(P.type):0
 const sectorLabel=()=> '회수 작전 '+camp.chapter+'/7 · '+P.name+' · '+(camp.chStage+1)+'/3 구간'
 const boardPlane=(id,orig)=>({...craftById(id),pilot:original(orig).pilot,portrait:original(orig).portrait})
-let camp=null,slot=0,detail=-1,entryPilot
+let camp=null,slot=0,detail=-1,entryPilot,pendingManual
 for(const q of CRAFTS){
- q.ult=q.ultName
+ q.formation=q.ult;q.ult=q.ultName
  labels[artKey(q.id)]=q.name
  tint[q.id]=rim[q.id]=q.look.accent;skyInk[q.id]='#142049'
 }
@@ -4153,9 +4158,10 @@ function openRecovery(phase,index=0){
  camp.phase=phase;scene=index;sceneTime=0;overlay='';paused=false;stopMotor();stopEffects()
  const bay=phase==='hangar'
  if(bay){camp.craft=null;camp.chStage=-1;P=original(camp.orig);slot=0;detail=-1}
- if(!replay)saveRecovery()
+ if(!replay)saveRecovery(false,phase==='intro'&&index===0)
  const art=bay?['act2_hangar',...camp.pool.map(artKey)]:['act2_depths',P.portrait,...(camp.craft?[artKey(P.id)]:[])]
  if(phase==='shadow')art.push(...combatImages())
+
  mode='loading';releaseExcept(art)
  prepare(art,()=>{
   if(phase==='final')mode='clear'
@@ -4163,6 +4169,7 @@ function openRecovery(phase,index=0){
   else{mode='story';chapter=recoveryPages();storyReady=performance.now()+230}
   refresh()
   if(phase==='board')preload(combatImages())
+  if(phase==='ending'&&!replay&&camp.pool.length)preload(['act2_hangar',...camp.pool.map(artKey)])
   if(phase==='intro')preload(['act2_hangar',...camp.pool.map(artKey)])
  })
 }
@@ -4216,10 +4223,15 @@ function validRecovery(s,id){
  try{
   if(!s||s.version!==6||s.act!==2||s.orig!==id||![0,1].includes(s.d)||!s.p||
     ![s.score,s.kills,s.stageTime,s.height,s.p.hp,s.p.power,s.p.x,s.p.y,s.p.bombs,s.scene].every(Number.isFinite))return false
+  if(!Number.isInteger(s.scene)||s.scene<0||!Array.isArray(s.done)||
+     ![s.items,s.shots,s.red,s.effects,s.enemies,s.delayed,s.pickupLabels].every(Array.isArray))return false
+  const limit={intro:PART2.intro.length+1,board:2,shadow:1,return:4+(PART2.record[s.chapter]?.length||0)+
+    (PART2.recordReply[s.chapter]?[].concat(PART2.recordReply[s.chapter][original(id).pilot.id]).length:0),ending:1}
+  if(s.scene>=limit[s.phase])return false
   const a=newCamp(id)
   for(const k of s.done){if(!a.pool.includes(k))return false;a.craft=k;retireCamp(a)}
   if(a.next!==s.next||JSON.stringify(a.pool)!==JSON.stringify(s.pool))return false
-  if(['hangar','intro'].includes(s.phase))return !s.craft&&s.chStage===-1&&s.chapter===a.done.length&&a.pool.length>0
+  if(['hangar','intro'].includes(s.phase))return s.stage===Math.max(9,8+a.done.length*3)&&!s.craft&&s.chStage===-1&&s.chapter===a.done.length&&a.pool.length>0
   const ended=['ending','final'].includes(s.phase)
   if(![0,1,2].includes(s.chStage)||s.chapter!==a.done.length+(ended?0:1)||s.stage!==9+3*(s.chapter-1)+s.chStage)return false
   if(ended)return s.craft===a.done.at(-1)&&s.chStage===2&&(s.phase!=='final'||s.done.length===7)
@@ -4231,6 +4243,13 @@ function validRecovery(s,id){
   const type=s.chStage===2?craftById(s.craft).type:ships[s.chStage].id
   const live=s.enemies.filter(isBoss)
   if(s.mode==='boss'&&!live.length||live.some(e=>e.type!==type||!alive(e)||!Number.isFinite(e.max)))return false
+  for(const e of live){
+   if(type==='twin'){if(!['sun','moon'].includes(e.art)||live.length>2)return false;continue}
+   if(!e.flagship||live.length!==1||!Array.isArray(e.zones))return false
+   if(type==='dread'&&e.armored!==s.enemies.some(o=>o.type==='turret'&&o.parentId===e.uid))return false
+   if(type==='carrier'&&e.arrived&&e.lines.some(l=>l.ids.length!==2||!l.cut&&l.ids.some(k=>!s.enemies.some(o=>o.claw&&o.uid===k))))return false
+   if(type==='battleship'&&e.arrived&&e.guns.some(g=>![g.x,g.y,g.slope,g.time].every(Number.isFinite)))return false
+  }
   for(const fx of [s.net,s.storm])if(fx&&(!Array.isArray(fx.events)||!Array.isArray(fx.flares)))return false
   return true
  }catch{return false}
@@ -4240,7 +4259,7 @@ function saveRecovery(manual=false,replace=false){
  const b=recoveryBook(camp.orig)
  if(replace)delete b.manual
  const snapshot={...flightData(),...camp,version:6,scene:scene||0,clearAge,finishTime,wreck,effects,clock,shake,pickupLabels}
- if(!validRecovery(snapshot,camp.orig))return
+ if(!validRecovery(snapshot,camp.orig)){tip("저장 상태를 확인할 수 없어 이전 기록을 유지했어요.");return}
  b.auto=snapshot
  if(manual)b.manual=snapshot
  b.gallery=[...new Set([...b.gallery,...camp.done])]
@@ -4274,7 +4293,7 @@ function startRecovery(){
  P=entryPilot;difficulty=a?.d??level;stage=9;camp=newCamp(P.id)
  reset();wreck=null;replay=false;scene=0
  if(a){score=a.score;kills=a.kills;stageTime=a.stageTime;p.power=a.p.power;p.bombs=a.p.bombs;p.continues=a.p.continues}
- saveRecovery(false,true);openRecovery('intro')
+ openRecovery('intro')
 }
 function recoveryButtons(only){
  let html=''
@@ -4310,9 +4329,14 @@ function recoveryAction(name){
   overlay='recovery'
  }else if(name==='newRecovery')overlay='replace'
  else if(name==='replaceYes'){startRecovery();return true}
+ else if(name==='confirmManual'){resumeRecovery(pendingManual);pendingManual=null;return true}
  else if(/^load[0-3](auto|manual)$/.test(name)){
   const id=PLANES[+name[4]].id,s=recoveryBook(id)[name.slice(5)]
-  if(validRecovery(s,id))resumeRecovery(s)
+  if(validRecovery(s,id)){
+   if(name.endsWith('manual')&&JSON.stringify(s)!==JSON.stringify(recoveryBook(id).auto)){
+    pendingManual=s;overlay='replaceManual';refresh()
+   }else resumeRecovery(s)
+  }
   return true
  }else if(/^memory[0-6]$/.test(name)){
   const id=CRAFTS[+name.at(-1)].id,pl=PLANES.find(q=>recoveryBook(q.id).gallery.includes(id))
@@ -4425,13 +4449,13 @@ function recoveryWings(t){
  return group.map((_,i)=>{
   const a=t*3.3+i*2*pi/3
   let x=(i+.5)*480/group.length,y=H*.25
-  switch(P.ultName){
-   case '쌍둥이 돌격':x=240+170*Math.sin(a);y=H*.43+H*.19*Math.sin(2*a);break
-   case '항로 안내':case '요새 포격':
+  switch(P.formation){
+   case 'crossfire':x=240+170*Math.sin(a);y=H*.43+H*.19*Math.sin(2*a);break
+   case 'searchlight':case 'barrage':
     x=clamp(p.x,131,349)+119*Math.sin(a*.45+i*1.15)
     y=clamp(p.y-64,220,H-162)+100*Math.cos(a*.45+i*1.15);break
-   case '둥지 총출격':y=H*.63;break
-   case '새벽 비행':y=H+40-((t+i*.22)%.86)/.86*(H+80);break
+   case 'swarm':y=H*.63;break
+   case 'dawnrun':y=H+40-((t+i*.22)%.86)/.86*(H+80);break
   }
   return [x,H+88+(y-H-88)*enter-(H+90)*exit]
  })
@@ -4442,7 +4466,7 @@ function drawRecoverySkills(){
   if(!fx)continue
   const t=fx.age,ult=fx===net
   const group=ult?recoveryWings(t):[[fx.x,fx.y]],targets=enemies.filter(e=>onField(e))
-  const modeKey=ult?P.ultName:P.bomb
+  const modeKey=ult?P.formation:P.bomb
   c.save();c.globalAlpha*=clamp((fx.duration-t)*2,0,1)
   const rays=(x,y,u,v,color)=>{beam(x,y,u,v,color+'62',16);beam(x,y,u,v,'#fff5dc',2)}
   const swarm=(x,y,u,v,j)=>{
@@ -4458,39 +4482,42 @@ function drawRecoverySkills(){
      }
      if(t>.9)front(cx,cy,(t-.9)*680,'#fff3e5',9)
      break
-    case 'flash':case '항로 안내':
+    case 'flash':case 'searchlight':
      for(let i=0;i<4;i++){
       const [x,y]=group[i]||[p.x,p.y],a=t*3+i*pi/2
       const u=x+Math.sin(a)*H,v=y+Math.cos(a)*H
       poly([[x,y],[u-72,v-60],[u+72,v+60]],'#ffed8845');rays(x,y,u,v,col)
      }
      break
-    case '둥지 총출격':case 'drones':
+    case 'swarm':case 'drones':
      for(const e of targets)for(let j=0;j<3;j++)swarm(...group[j%group.length],e.x,e.y,j)
      break
-    case 'thunder':case '폭풍 전선':
+    case 'thunder':case 'front':
      drawRain()
      for(const x of fx.columns||[80,240,400]){arcLine(x,0,x,H);beam(x,0,x,H,col+'4f',33)}
      if(!ult)for(const e of targets)arcLine(e.x,0,e.x,e.y)
      break
     case 'shield':pulseRing(p.x,p.y,64+t*330,col,7);break
-    case '요새 포격':
+    case 'barrage':
      for(let i=0;i<7;i++){
       const x=48+i*64,y=150+((i*137+Math.floor(t/.225)*69)%(H-300))
       rays(...group[i%3],x,y,col);sprite('burst',x,y,95)
      }
      break
     case 'dash':box(fx.x-80,0,160,H,0,'#ffcf4959');rays(fx.x,0,fx.x,H,col);break
-    case '새벽 비행':for(const [x,y] of group)rays(x,y,x,H,'#ffba33');break
+    case 'dawnrun':for(const [x,y] of group)rays(x,y,x,H,'#ffba33');break
     case 'tempest':
      for(let i=0;i<8;i++){
       c.beginPath();c.arc(cx,cy,35+i*28,t*6+i,t*6+i+4);c.strokeStyle=col+'91';c.lineWidth=11;c.stroke()
      }
      for(const e of targets)arcLine(cx,cy,e.x,e.y)
      break
-    case '함대 지휘':group.forEach(([x,y],i)=>{const e=targets[i%targets.length];arcLine(x,y,e?.x??cx,e?.y??cy)});break
-    case '쌍둥이 돌격':
-     for(const [x,y] of group)for(const s of [-1,1])rays(x,y,targets[0]?.x??cx+s*100,targets[0]?.y??cy,s<0?'#ff55ac':'#47cdff')
+    case 'fleet':group.forEach(([x,y],i)=>{const e=targets[i%targets.length];arcLine(x,y,e?.x??cx,e?.y??cy)});break
+    case 'crossfire':
+     for(const [i,[x,y]] of group.entries()){
+      const target=targets[i%targets.length]
+      for(const s of [-1,1])rays(x+s*24,y,(target?.x??cx)-s*32,target?.y??cy,s<0?'#ff55ac':'#47cdff')
+     }
    }
   }
   if(ult){
@@ -4529,7 +4556,7 @@ function cutLine(e){
  if(!boss?.lines)return
  for(const l of boss.lines)if(l.ids.includes(e.uid)){
   l.cut=true
-  if(l.first)boss.follow=0
+  if(l.first){boss.follow=0;if(boss.second)boss.open=0}
   for(const o of endpoints(l))if(o)o.loose=true
  }
 }
@@ -4554,6 +4581,7 @@ function carrierStep(b,dt){
  b.lines=b.lines.filter(l=>!l.cut&&endpoints(l).every(Boolean))
  if(b.follow>0&&(b.follow-=dt)<=0){b.bay=-b.firstBay||1;b.open=.64;b.second=true}
  if(b.open>0){
+  if(b.second&&!b.lines.length){b.open=0;b.second=false;return}
   b.open-=dt
   if(b.open>0)return
   const x=b.x+b.bay*.18*b.w,y=b.y+.25*b.h
@@ -4563,7 +4591,7 @@ function carrierStep(b,dt){
    enemies.push({uid,type:'scout',claw:true,side,x:x+side*18,y,startX:x,startY:y,w:54,r:19,age:0,hp:9,max:9,points:180,drop:0,flash:0})
   }
   b.lines.push(line)
-  if(n===3||n===4){spawn('scout',240-136*(b.bay||1),-32);enemies.at(-1).escortScout=true}
+  if((n===3||n===4)&&b.bay){spawn('scout',240-136*(b.bay||1),-32);enemies.at(-1).escortScout=true}
   if((n===5||n===6)&&!b.second){b.firstBay=b.bay;b.follow=1.22}
   b.cd=(b.late?2.35:3.25)*D.gap
   return
@@ -4587,7 +4615,10 @@ function cannonStep(b,dt){
   if(g.time<0)continue
   if(!g.locked){
    const offset=b.late?g.s*42:0
-   g.slope=clamp((p.x+offset-g.x)/Math.max(155,p.y-g.y),-.96,.96)
+   const slope=(p.x+offset-g.x)/Math.max(155,p.y-g.y)
+   const straight=(n===3||n===4)&&g===b.guns[0]&&!b.late
+   g.slope=straight?0:clamp(slope,-1.32,1.32)
+   if((n===3||n===4)&&!straight&&Math.abs(g.slope)<.18)g.slope=-g.s*.18
    if(g.time>=.85*D.gap){g.locked=true;tone(500,.1,.04,260)}
   }else if(!g.fired&&g.time>=1.49*D.gap){
    g.fired=true
@@ -4616,7 +4647,7 @@ function drawShip(b){
  if(!b.arrived)return
  if(carrier){
   if(b.mt<1.1){
-   c.beginPath();c.arc(x,y-h*.08,24,b.mt*6,b.mt*6+4.7);c.strokeStyle='#ff553d';c.lineWidth=3;c.stroke()
+   c.beginPath();c.ellipse(x,y-h*.42,26,7,0,b.mt*6,b.mt*6+4.7);c.strokeStyle='#ff553d';c.lineWidth=3;c.stroke()
   }
   if(b.open>0){
    const a=x+b.bay*w*.18,v=y+h*.25
@@ -4710,7 +4741,7 @@ function refresh(){
   panel.innerHTML='<div class="chapter"><small>'+('0'+no)+'　/　'+(order?'지령서':intro?'출격 전':'저장된 무전')+'</small>'+(s.title||'')+'</div>'+button('skip',order?'닫기':'건너뛰기 »','skip flat')+
    '<section class="talk sheet" data-do="next"><b>'+s.who+'</b><p>'+s.line+'</p><footer><span>'+(scene+1)+'　/　'+chapter.length+'</span>'+button('next',action+'　▸')+'</footer></section>'
  }
- if(mode==='clear'||mode==='over')overlay='result'
+ if((mode==='clear'||mode==='over')&&!['recovery','replace','replaceManual'].includes(overlay))overlay='result'
  const page=mode==='hangar'?hangarMenu():mode==='title'?titleMenu():mode==='setup'?setupMenu():''
  const scroll=ui.querySelector('.setup-body')?.scrollTop||0
  ui.hidden=!page&&!overlay
@@ -4836,7 +4867,7 @@ function sortie(pl,d,skip=false,snapshot=null,checkpoint=false){
 function pause(){
  if(!inFlight()&&mode!=='victory')return
  paused=!paused;keys.clear();drag=null;overlay=paused?'pause':''
- if(paused){stopEffects();stopMotor()}
+ if(paused){stopEffects();stopMotor();if(camp)saveRecovery()}
  refresh()
 }
 function back(){
@@ -4868,7 +4899,7 @@ function action(name){
  if(mode==='title'&&!overlay&&menuItems.includes(name))cursor=menuItems.indexOf(name)
  enableAudio()
  if(name!=='sound')tone(550,.105,.027,830)
- if(name==='home'){home();return}
+ if(name==='home'){if(camp&&paused)saveRecovery();home();return}
  if(name==='back'){back();return}
  if(recoveryAction(name))return
  if(name==='short'||name==='endless'||name.startsWith('act')){
