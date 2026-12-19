@@ -230,7 +230,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="스토리 1~33장 비행 화면"></canvas>
- <div id="panel"><div class="loading">v018 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v020 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -1402,11 +1402,10 @@ function launchEscorts(dt){
   if(!boss.arrived||boss.introWait)return
   escortClock=Math.max(0,escortClock-dt)
   if(escortClock>1e-8)return
-  const free=14-enemies.filter(e=>e.escort&&alive(e)).length
-  if(free<=0){escortClock=1;return}
-  const count=Math.min(free,6),side=Math.random()<.5?-1:1
+  if(enemies.filter(e=>e.escort&&alive(e)).length>=14){escortClock=1;return}
+  const side=Math.random()<.5?-1:1
   const x=clamp(boss.x+side*rand(110,170),60,420),freq=rand(1.8,2.8)
-  for(let i=0;i<count;i++){
+  for(let i=0;i<6;i++){
    spawn('scout',x,-30-40*i,i*.5)
    Object.assign(enemies.at(-1),{escort:true,amp:rand(20,45),freq,vy:135+4*growth()})
   }
@@ -1507,6 +1506,7 @@ function signalPhase(e){
 }
 function resolvePhase(){
  if(!boss||!alive(boss)||stage===8||boss.armored)return
+ let act3Raged=false
  if(encounter()===2){
   if(!boss.announce)return
   boss.announce=false
@@ -1518,9 +1518,11 @@ function resolvePhase(){
   boss.late=true
   const x=clamp(boss.x,90,390),y=clamp(boss.y+36,180,H-150)
   items.push({k:'P',x:x-70,y},{k:'H',x:x+70,y})
-  if(boss.type==='factory'){triggerFactoryRageRadio(boss);saveFinal()}
+  if(boss.type==='factory')triggerFactoryRageRadio(boss)
+  if(isAct3())act3Raged=true
  }
  signalPhase(boss)
+ if(act3Raged)saveFinal()
 }
 // The encounter owns this clock. A surviving twin may replace boss.
 function emergencyStep(dt){
@@ -3160,7 +3162,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v018</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v020</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -3185,8 +3187,7 @@ async function prepare(list,then,background=false){
  if(!background&&lostDuringLoad){lostDuringLoad=false;loseFocus()}
 }
 function preload(list){
- const token=generation
- prepare(list,()=>{if(token===generation)refresh()},true)
+ prepare(list,()=>{},true)
 }
 
 </script>
@@ -3197,9 +3198,15 @@ function read(key,fallback=null){
  if(memory.has(key))return memory.get(key)
  try{return localStorage.getItem('cloudS1.'+key)??fallback}catch{return fallback}
 }
-function save(key,value){
- memory.set(key,String(value))
- try{localStorage.setItem('cloudS1.'+key,String(value));return true}catch{return false}
+function save(key,value,requireWrite=false){
+ const text=String(value)
+ try{localStorage.setItem('cloudS1.'+key,text)}
+ catch{
+  if(!requireWrite)memory.set(key,text)
+  return false
+ }
+ memory.set(key,text)
+ return true
 }
 const recordKey=(pl,d)=>'best.'+pl.id+'.'+['easy','normal','test'][d]
 function record(pl,d){
@@ -3294,7 +3301,7 @@ function popup(){
  if(overlay==='recovery')content=recoveryMenu()
  if(overlay==='final')content=finalMenu()
  if(overlay==='replaceManual')content='<h2>수동 저장에서 이어갈까요?</h2><p>다음 자동 저장 때 이 조종사의 최근 진행이 교체돼요.</p>'+button('confirmManual','이어하기')
- if(overlay==='replaceFinalManual')content='<h2>3부 수동 저장에서 이어갈까요?</h2><p>다음 자동 저장 때 이 조종사의 3부 최근 진행이 교체돼요. 수동 이어하기는 노컨티뉴 기록에서 제외돼요.</p>'+button('confirmFinalManual','이어하기')
+ if(overlay==='replaceFinalManual')content='<h2>3부 수동 저장에서 이어갈까요?</h2><p>다음 자동 저장 때 이 조종사의 3부 최근 진행이 교체돼요. 3부 저장(자동·수동)에서 이어가면 이번 출격은 노컨티뉴 기록에서 제외돼요.</p>'+button('confirmFinalManual','이어하기')
  if(overlay==='replace')content='<h2>새 회수 작전을 시작할까요?</h2><p>이 조종사의 기존 2부 진행과 수동 저장이 교체돼요. 갤러리는 유지돼요.</p>'+button('replaceYes','새로 시작')
  if(overlay==='replaceFinal')content='<h2>새 3부 최종장을 시작할까요?</h2><p>이 조종사의 기존 3부 진행과 수동 저장이 교체돼요. 2부 기록과 갤러리는 유지돼요.</p>'+button('replaceFinalYes','새로 시작')
  if(overlay==='result'&&camp)content=recoveryResult()
@@ -3375,7 +3382,7 @@ function flightData(){
   p,elapsed,stageTime,nextWave,nextId,kills,pattern,delayed,score,enemies,items,shots,red,net,storm,layerTime})
 }
 function suspendFlight(){
- if(isAct3()&&paused){saveFinal(true);home();return}
+ if(isAct3()&&paused){if(saveFinal(true))home();return}
  if(camp&&paused){saveRecovery(true);home();return}
  if(!paused||!inFlight()||mode==='between')return
  const ok=save('flight',JSON.stringify(flightData()))
@@ -4267,7 +4274,7 @@ function craftArt(){
  return [artKey(P.id),...(P.id==='c_nest'?['act2_escort']:P.id==='c_dread'?camp.done.map(artKey):[])]
 }
 function newCamp(orig){
- return {act:2,orig,craft:null,chapter:0,chStage:-1,pool:CRAFTS.slice(0,3).map(q=>q.id),next:3,done:[],phase:'intro',returnDone:false}
+ return {act:2,orig,craft:null,chapter:0,chStage:-1,pool:CRAFTS.slice(0,3).map(q=>q.id),next:3,done:[],phase:'intro',returnDone:false,loaded:false}
 }
 function retireCamp(a){
  if(!a.pool.includes(a.craft))return
@@ -4305,7 +4312,7 @@ function recoveryPages(k=camp.phase){
 }
 function recoveryPanel(){
  const s=chapter[scene],end=camp.phase==='ending'
- const action=scene<chapter.length-1?'다음':end?(replay?'갤러리':camp.done.length===7?'누적 결과':'격납고'):({intro:'격납고',board:'출격',shadow:'교전',return:camp.returnDone?'기체 엔딩':'보급 회수'})[camp.phase]
+ const action=scene<chapter.length-1?'다음':end?(replay?'갤러리':camp.done.length===7?'누적 결과':'격납고'):({intro:'격납고',board:'출격',shadow:'교전',return:camp.returnDone||!items.length?'기체 엔딩':'보급 회수'})[camp.phase]
  panel.innerHTML='<div class="chapter"><small>회수 작전　/　'+P.pilot.name+'</small>'+(end?P.name+' · 기체 엔딩':camp.phase==='intro'?'무한 복제 공장':P.name)+'</div>'+
  (end?'':button('skip','건너뛰기 »','skip flat'))+'<section class="talk sheet" data-do="next"><b>'+s.who+'</b><p>'+s.line+'</p><footer><span>'+(scene+1)+' / '+chapter.length+'</span>'+button('next',action+'　▸')+'</footer></section>'
 }
@@ -4333,7 +4340,7 @@ function openRecovery(phase,index=0){
  if(bay){camp.craft=null;camp.chStage=-1;P=original(camp.orig);slot=0;detail=-1}
  if(!replay)saveRecovery(false,phase==='intro'&&index===0)
  const art=bay?['act2_hangar',...camp.pool.map(artKey)]:['act2_depths',P.portrait,...(camp.craft?[artKey(P.id)]:[])]
- if(phase==='return'&&!camp.returnDone)art.push(...combatImages())
+ if(phase==='return'&&!camp.returnDone&&items.length)art.push(...combatImages())
  if(phase==='shadow'){
   art.push(...combatImages())
   const launch=()=>{openCutin(recoveryPages(),()=>{camp.phase='flight';mode='wave';startWarning();saveRecovery()});if(index){scene=index;refresh()}}
@@ -4355,7 +4362,7 @@ function openRecovery(phase,index=0){
 function board(){
  const id=camp.pool[slot],old=p
  P=boardPlane(id,camp.orig)
- Object.assign(camp,{craft:id,chapter:camp.done.length+1,chStage:0})
+ Object.assign(camp,{craft:id,chapter:camp.done.length+1,chStage:0,returnDone:false})
  stage=9+3*(camp.chapter-1)
  const totals={score,kills,stageTime}
  reset();wreck=null;finishTime=0
@@ -4373,11 +4380,12 @@ function advanceRecovery(skip){
    prepare(combatImages(),()=>{camp.phase='flight';beginFight();saveRecovery()});break
   case 'shadow':camp.phase='flight';mode='wave';startWarning();saveRecovery();break
   case 'return':
-   if(camp.returnDone){retireCamp(camp);openRecovery('ending');break}
+   if(camp.returnDone||!items.length){nextSector();return}
    camp.returnDone=true;keys.clear();drag=null
    {const art=combatImages(),go=()=>{camp.phase='flight';collectSector()}
     if(art.every(k=>im[k]))go()
-    else{mode='loading';prepare(art,go)}}
+    else{mode='loading';prepare(art,go)}
+   }
    break
   case 'ending':openRecovery(camp.done.length===7?'final':'hangar');break
  }
@@ -4455,6 +4463,7 @@ function resumeRecovery(s){
  stopMotor();stopEffects();overlay='';replay=paused=false
  camp=newCamp(s.orig)
  for(const k of Object.keys(camp))if(s[k]!==undefined)camp[k]=s[k]
+ camp.loaded=true
  camp.returnDone=s.returnDone??(s.phase==='return')
  P=s.craft?boardPlane(s.craft,s.orig):original(s.orig)
  difficulty=s.d;stage=s.stage;reset()
@@ -5024,7 +5033,7 @@ const EPILOGUES={
 
 const FINAL_SUPPLIES=[[6,'P'],[14,'H'],[24,'B'],[34,'H'],[42,'P']]
 const FINALE_DURATION=10.8
-let finale=null,pendingFinalManual=null
+let finale=null,pendingFinalManual=null,entryFromLoadedPart2=false
 
 function finalStage(i){
  const n=clamp(i,0,3),bonus=(30+n)*2000
@@ -5042,6 +5051,7 @@ function newFinalCamp(orig,loaded=false){
  return {
   act:3,orig,craft:null,chapter:0,chStage:0,phase:'refit',
   refitted:false,loaded:!!loaded,factoryIntroDone:false,scoreAwarded:false,
+  completionCommitted:false,
   done:CRAFTS.map(q=>q.id)
  }
 }
@@ -5052,7 +5062,7 @@ function finalBook(id){
   const b=JSON.parse(read('final.'+id))
   if(b?.version===1)return b
  }catch{}
- return {version:1,gallery:{final:false,epilogue:false},endlessReady:false,noContinue:false}
+ return {version:1,gallery:{final:false,epilogue:false},endlessReady:false,noContinue:false,orderSeen:false,clearCount:0}
 }
 
 function part2FinalSnapshot(id){
@@ -5114,22 +5124,27 @@ function validFinal(s,id){
 }
 
 function saveFinal(manual=false,replace=false){
- if(!camp||camp.act!==3||replay)return
+ if(!camp||camp.act!==3||replay)return false
  const b=finalBook(camp.orig)
  b.unlocked=true
- if(replace)delete b.manual
  const savePhase=camp.phase==='finale'?'defeat':camp.phase
  const snap={
   ...flightData(),
   act:3,orig:camp.orig,craft:null,chapter:0,chStage:camp.chStage,phase:savePhase,
   refitted:!!camp.refitted,loaded:!!camp.loaded,factoryIntroDone:!!camp.factoryIntroDone,
-  scoreAwarded:!!camp.scoreAwarded,done:CRAFTS.map(q=>q.id),
+  scoreAwarded:!!camp.scoreAwarded,completionCommitted:!!camp.completionCommitted,done:CRAFTS.map(q=>q.id),
   version:1,scene:savePhase==='defeat'&&camp.phase==='finale'?0:(scene||0),clearAge,finishTime,wreck,effects,clock,shake,pickupLabels
  }
- if(!validFinal(snap,camp.orig)){tip('3부 저장 상태를 확인할 수 없어 이전 기록을 유지했어요.');return}
- b.auto=snap
- if(manual)b.manual=snap
- if(!save('final.'+camp.orig,JSON.stringify(b)))tip('기기 저장이 차단되어 이번 실행에서만 이어갈 수 있어요.')
+ if(!validFinal(snap,camp.orig)){tip('3부 저장 상태를 확인할 수 없어 이전 기록을 유지했어요.');return false}
+ const nextBook={...b,auto:snap}
+ if(replace)delete nextBook.manual
+ if(manual)nextBook.manual=snap
+ if(!save('final.'+camp.orig,JSON.stringify(nextBook),replace||manual)){
+  if(replace||manual){tip('저장 실패 · 기존 기록을 유지했어요. 다시 시도해 주세요.');return false}
+  tip('기기 저장이 차단되어 이번 실행에서만 이어갈 수 있어요.')
+  return false
+ }
+ return true
 }
 
 function applyRefitStatsOnce(){
@@ -5145,13 +5160,14 @@ function applyRefitStatsOnce(){
  camp.refitted=true
 }
 
-function enterAct3FromSeed(orig,seed){
+function enterAct3FromSeed(orig,seed,opts={}){
+ const {replaceManual=false,fromLoaded=false}=opts
  stopMotor();stopEffects();overlay='';replay=paused=false;finale=null
  const base=original(orig)
  P=base
  difficulty=seed?.d??level
  stage=30
- camp=newFinalCamp(orig,false)
+ camp=newFinalCamp(orig,fromLoaded)
  reset();wreck=null;finishTime=0;clearAge=0;scene=0
  if(seed){
   score=seed.score||0;kills=seed.kills||0;stageTime=seed.stageTime||0
@@ -5159,13 +5175,18 @@ function enterAct3FromSeed(orig,seed){
   p.bombs=Math.max(D.bombs,seed.p?.bombs??D.bombs)
   p.continues=seed.p?.continues||0
  }
- const b=finalBook(orig);b.unlocked=true;save('final.'+orig,JSON.stringify(b))
- openFinalPhase('refit',0,true)
+ openFinalPhase('refit',0,replaceManual)
 }
 
 function openFinalPhase(phase,index=0,replaceManual=false){
  camp.phase=phase;scene=index;sceneTime=0;overlay='';paused=false;stopMotor();stopEffects()
- if(!replay)saveFinal(false,replaceManual)
+ if(!replay&&!saveFinal(false,replaceManual)&&replaceManual){
+  mode='loading'
+  failed=()=>{waiting=false;failed=null;openFinalPhase(phase,index,true)}
+  waitScreen('새 출격을 저장하지 못했어요. 기존 기록은 그대로예요.',
+   button('reload','다시 시도','primary')+button('home','첫 화면'))
+  return
+ }
  if(phase==='refit'){
   const art=['act2_hangar',camp.orig,original(camp.orig).portrait]
   mode='loading';releaseExcept(art)
@@ -5289,14 +5310,16 @@ function finalHangarMenu(){
  const base=original(camp.orig),ref=refitPlane(camp.orig)
  const diffHp=[2,0,-1][difficulty]
  const hpBefore=Math.max(2,base.hp+diffHp),hpAfter=Math.max(2,ref.hp+diffHp)
+ const seen=!!finalBook(camp.orig).orderSeen
  return '<section class="bay final-bay"><img id="sky" alt="" src="'+sources.act2_hangar+'">'+
   '<div id="hero"><img id="ship" alt="" draggable="false" src="'+sources[base.id]+'"></div>'+
   '<header><b>'+FINAL_ORDER.part+' · '+FINAL_ORDER.stamp+'</b><h1>'+FINAL_ORDER.name+'</h1></header>'+
   button('home','첫 화면','exit')+
   '<article class="refit-card">'+
   '<h2><span>최종 출격 정비</span>'+base.pilot.name+' · '+base.name+'</h2>'+
-  '<p class="order-sit">'+FINAL_ORDER.situation+'</p>'+
-  '<ul class="order-mis"><li>'+FINAL_ORDER.mission[0]+'</li><li>'+FINAL_ORDER.mission[1]+'</li></ul>'+
+  (seen?'<p class="order-sit">작전 지령 확인 완료 · 개조 기체로 최종장에 출격할 수 있어요.</p>':
+   '<p class="order-sit">'+FINAL_ORDER.situation+'</p>'+
+   '<ul class="order-mis"><li>'+FINAL_ORDER.mission[0]+'</li><li>'+FINAL_ORDER.mission[1]+'</li></ul>')+
   '<div class="refit-grid">'+
    '<div><small>기체 내구</small><b>'+hpBefore+' → '+hpAfter+'</b></div>'+
    '<div><small>화력 배율</small><b>'+base.dmg.toFixed(2)+' → '+ref.dmg.toFixed(2)+'</b></div>'+
@@ -5399,17 +5422,16 @@ function flyFactory(e,dt,fr){
  if(e.introWait)return
  e.mt+=dt
  const t=e.mt,late=e.late
- e.x=240+Math.sin(t*.25)*44
+ e.x=240+Math.sin(t*.25)*30
  e.y=centerY+Math.sin(t*.6)*6
- // 3 launch bays
+ // 3 launch bays (original rule: check <8 before launching all 3 bays)
  if((e.launch-=fr)<=1e-8){
-  let count=enemies.filter(o=>o.minion&&alive(o)).length
-  for(const side of [-1,0,1]){
-   if(count>=8)break
-   const kind=Math.random()<.3?'diver':'scout'
-   spawn(kind,e.x+side*e.w*.25,e.y+e.h*.25)
-   Object.assign(enemies.at(-1),{minion:true,side,drop:.04,points:30})
-   count++
+  if(enemies.filter(o=>o.minion&&alive(o)).length<8){
+   for(const side of [-1,0,1]){
+    const kind=Math.random()<.3?'diver':'scout'
+    spawn(kind,e.x+side*e.w*.25,e.y+e.h*.25)
+    Object.assign(enemies.at(-1),{minion:true,side,drop:.04,points:30})
+   }
   }
   e.launch=late?2.2:3
  }
@@ -5471,7 +5493,7 @@ function updateFinalSupplies(dt){
   if(boss.itemT==null)boss.itemT=6
   if((boss.itemT-=dt)<=1e-8){
    boss.itemT+=4
-   const hurt=p.hp<p.maxHp,low=p.hp<=Math.ceil(p.maxHp*.4),r=Math.random()
+   const hurt=p.hp<p.maxHp,low=p.hp<=p.maxHp*.5,r=Math.random()
    const k=hurt&&r<(low?.55:.3)?'H':p.power<5&&r<.85?'P':hurt&&r<.7?'H':r<.9?'B':'MLS'[Math.floor(rand(0,3))]
    items.push({k,x:clamp(rand(70,410),60,420),y:118})
   }
@@ -5795,17 +5817,20 @@ function drawFinalStory(){
 }
 
 function commitAct3Completion(){
- if(replay)return
+ if(replay||camp.completionCommitted)return
+ camp.completionCommitted=true
  const id=camp.orig
  const b=finalBook(id)
  const nc=p.continues===0&&!camp.loaded
  b.unlocked=true
  b.endlessReady=true
  b.gallery={final:true,epilogue:true}
+ b.clearCount=(b.clearCount||0)+1
  if(nc)b.noContinue=true
  b.standby={
   unlocked:true,status:'standby',pilot:id,d:difficulty,
-  score,kills,stageTime:Math.floor(stageTime),continues:p.continues,noContinue:nc,
+  score,kills,stageTime:Math.floor(stageTime),continues:p.continues,
+  noContinue:nc,bestNoContinue:!!b.noContinue,clearCount:b.clearCount,
   clearedAt:Date.now()
  }
  save('final.'+id,JSON.stringify(b))
@@ -5818,19 +5843,21 @@ function finalResult(){
  const pl=original(camp.orig)
  const clear=mode==='clear'
  const nc=p.continues===0&&!camp.loaded
+ const bestNc=!!finalBook(camp.orig).noContinue
+ const ncLine=clear?(nc?' · 이번 출격 노컨티뉴':bestNc?' · 최고 기록 노컨티뉴 달성':''):''
  return '<div class="kicker">STAGE '+stage+' · '+pl.pilot.name+' · '+difficultyName()+'</div>'+
   '<h2>'+(clear?'3부 최종장 완료':'비행 종료')+'</h2>'+
   '<strong class="score">'+fmt(score)+'</strong>'+
-  '<p>격추 '+kills+'대 · 비행 '+Math.floor(stageTime)+'초 · 이어하기 '+p.continues+'회'+(clear&&nc?' · 노컨티뉴':'')+'</p>'+
+  '<p>격추 '+kills+'대 · 비행 '+Math.floor(stageTime)+'초 · 이어하기 '+p.continues+'회'+ncLine+'</p>'+
   (clear?'<div class="unlock-box"><h3>무한 모드 해금 · 플레이 준비 중</h3><p>잔해 소탕 작전 대기 기록이 저장되었어요.</p></div>':'')+
   button('home','첫 화면','primary')
 }
 
-function resumeFinal(s,fromManual=false){
+function resumeFinal(s){
  stopMotor();stopEffects();overlay='';replay=paused=false;finale=null
- camp=newFinalCamp(s.orig,s.loaded||fromManual)
+ camp=newFinalCamp(s.orig,true)
  for(const k of Object.keys(camp))if(s[k]!==undefined)camp[k]=s[k]
- if(fromManual)camp.loaded=true
+ camp.loaded=true
  P=camp.refitted?refitPlane(s.orig):original(s.orig)
  difficulty=s.d;stage=s.stage;reset()
  restoreFlight(s,true)
@@ -5858,7 +5885,8 @@ function finalButtons(only){
     defeat:'33장 · 공장 격파',postRadio:'33장 · 귀환 무전',
     finalEnding:'공통 엔딩',epilogue:'에필로그',clear:'최종장 완료'
    })[s.phase]||(s.stage+'장 · 최종장 '+(s.chStage+1)+'/4')
-   html+=button('fload'+i+k,'3부 '+(k==='auto'?'자동':'수동')+' · '+pl.pilot.name+' · '+where)
+   const diffLabel=levels[s.d]?.name??'일반'
+   html+=button('fload'+i+k,'3부 '+(k==='auto'?'자동':'수동')+' · '+pl.pilot.name+' · '+pl.name+' · '+diffLabel+' · '+where)
   }
  }
  return html
@@ -5889,36 +5917,41 @@ function finalGallery(){
 
 function finalAction(name){
  if(name==='act3'||name==='enterAct3'){
-  entryPilot=name==='enterAct3'?original(camp.orig):chosen
+  const fromPart2Result=name==='enterAct3'
+  entryPilot=fromPart2Result?original(camp.orig):chosen
+  entryFromLoadedPart2=fromPart2Result?!!camp.loaded:true
   if(!hasAct3Unlock(entryPilot.id)){
    const n=part2DoneCount(entryPilot.id)
    tip('회수 기체 7종의 작전을 완료하세요 ('+n+'/7)')
    return true
   }
   const fb=finalBook(entryPilot.id)
-  if(name==='enterAct3'||(!validFinal(fb.auto,entryPilot.id)&&!validFinal(fb.manual,entryPilot.id))){
-   enterAct3FromSeed(entryPilot.id,part2FinalSnapshot(entryPilot.id))
+  const hasAny=validFinal(fb.auto,entryPilot.id)||validFinal(fb.manual,entryPilot.id)
+  if(!hasAny){
+   enterAct3FromSeed(entryPilot.id,part2FinalSnapshot(entryPilot.id),{replaceManual:false,fromLoaded:entryFromLoadedPart2})
    return true
   }
   overlay='final'
  }else if(name==='newFinal'){
   overlay='replaceFinal'
  }else if(name==='replaceFinalYes'){
-  enterAct3FromSeed(entryPilot.id,part2FinalSnapshot(entryPilot.id))
+  enterAct3FromSeed(entryPilot.id,part2FinalSnapshot(entryPilot.id),{replaceManual:true,fromLoaded:entryFromLoadedPart2})
   return true
  }else if(name==='confirmFinalManual'){
   const s=pendingFinalManual;pendingFinalManual=null
-  if(s)resumeFinal(s,true)
+  if(s)resumeFinal(s)
   return true
  }else if(/^fload[0-3](auto|manual)$/.test(name)){
   const id=PLANES[+name[5]].id,k=name.slice(6),s=finalBook(id)[k]
   if(validFinal(s,id)){
    if(k==='manual'&&JSON.stringify(s)!==JSON.stringify(finalBook(id).auto)){
     pendingFinalManual=s;overlay='replaceFinalManual';refresh()
-   }else resumeFinal(s,k==='manual')
+   }else resumeFinal(s)
   }
   return true
  }else if(mode==='hangar'&&isAct3()&&name==='finalGo'){
+  const b=finalBook(camp.orig)
+  if(!b.orderSeen){b.orderSeen=true;save('final.'+camp.orig,JSON.stringify(b))}
   openFinalPhase('intro',0)
   return true
  }else if(name==='finalEnd'){
@@ -6169,6 +6202,9 @@ function back(){
  if(overlay){
   if(overlay==='result'){if(stage>8){home();return}setup();return}
   if(overlay==='pause'){pause();return}
+  if(['final','replaceFinal','replaceFinalManual'].includes(overlay)){
+   overlay=overlay==='replaceFinal'?'final':mode==='clear'?'result':'';refresh();return
+  }
   overlay=overlay==='help'?'settings':paused?'pause':''
   refresh()
  }else if(mode==='setup'||mode==='hangar')home()
