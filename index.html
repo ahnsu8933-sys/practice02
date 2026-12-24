@@ -373,7 +373,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="구름바다 요격전 비행 화면"></canvas>
- <div id="panel"><div class="loading">v045 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v046 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -2098,7 +2098,7 @@ function update(dt){
  if((noticeTime-=dt)<=0&&notice.textContent)notice.textContent=''
  stepAct4Radio(dt)
  if(mode==='between'){
-  clearStep(dt);return
+  driftClouds(dt);clearStep(dt);return
  }
  const warningAtStart=approach
  const wEnd=waveEnd(),wLim=waveLimit()
@@ -3765,6 +3765,9 @@ function drawEnemy(e){
   pulseRing(e.x,e.y,e.w*.12,'#c781ffa6',2)
  }else enemyArt(e)
 }
+function drawDiverLine(e){
+ c.save();c.translate(e.x,e.y);c.rotate(e.angle-pi/2);c.strokeStyle='#ffad61';c.lineWidth=2;c.setLineDash([9,9]);c.beginPath();c.moveTo(0,18);c.lineTo(0,H);c.stroke();c.restore()
+}
 function enemyArt(e){
  const {x,y,w}=e
  let k=e.type,a=0
@@ -3784,7 +3787,7 @@ function enemyArt(e){
  }else if(k==='diver'&&e.lock){
   a=e.angle-pi/2
   if(e.lock>0){
-   c.save();c.translate(x,y);c.rotate(a);c.strokeStyle='#ffad61';c.lineWidth=2;c.setLineDash([9,9]);c.beginPath();c.moveTo(0,18);c.lineTo(0,H);c.stroke();c.restore()
+   drawDiverLine(e)
   }
  }else if(k==='scout')a=.12*Math.cos(e.age*2.2+e.phase)
  else if(k==='heavy'||k==='escort'){
@@ -3841,7 +3844,6 @@ function fieldArt(){
  blastShake(true)
  landscape(false)
  drawAct4Debris()
- drawAct4RulesBack()
  if(inFlight())sortieSky()
  c.restore()
  c.save()
@@ -3850,7 +3852,8 @@ function fieldArt(){
  if(emergency&&mode==='boss')emergencySky()
  if(stage===1&&ending&&!personal())driftingDebris()
  c.save();blastShake()
- for(const e of enemies)if(!e.dead&&!e.escort){
+ const veil=veiled() // 뇌운과 어둠은 호위기까지 덮는다
+ for(const e of enemies)if(!e.dead&&(!e.escort||veil)){
   drawEnemy(e)
   if(emergency&&isBoss(e)&&emergency.age>=2){
    const x=e.x+e.w*.11,y=e.y-(e.h??e.w)*.09
@@ -3858,6 +3861,7 @@ function fieldArt(){
   }
  }
  c.restore()
+ drawAct4Rules()
  const guard84=typeof isTruman84Guarding==='function'&&isTruman84Guarding()
  if(!guard84&&p.sub==='L'&&inFlight()&&mode!=='between'){
   const r=10+p.power*2
@@ -3905,7 +3909,7 @@ function fieldArt(){
  }
  if(inFlight())sortieOverlay()
  c.save();blastShake()
- for(const e of enemies)if(e.escort&&alive(e))drawEnemy(e)
+ if(!veil)for(const e of enemies)if(e.escort&&alive(e))drawEnemy(e)
  c.restore()
  if(boss?.cue){phaseSparks(boss.cue);if(!emergency)drawPhase(boss.cue)}
  if(boss?.action==='warn')drawDashTarget(boss)
@@ -3932,7 +3936,7 @@ function fieldArt(){
   letter(l.text,x,y,16,'#fff1a1','center',136)
   c.restore()
  }
- if(!hasRule('night'))drawAct4Radio()
+ drawAct4Radio()
  if(p.hp>0){
   const size=ending?75+((wreck.size||75)-75)*(1-ease(finishTime/.32)):flightSize()
   if(!ending&&size>75)planeLight(size)
@@ -3962,8 +3966,6 @@ function fieldArt(){
   else if(f.k==='act4Fluff'||f.k==='act4SeedRing')drawAct4StoryFx(f)
   else sprite(f.k,f.x,f.y,f.w*(f.k==='shard'?1:1.24-.47*a),Math.min(1,a*2),f.k==='shard'?f.angle+8*a:0)
  }
- drawAct4NightMask()
- if(hasRule('night'))drawAct4Radio()
  c.save()
  if(ending)c.globalAlpha=ease((finishTime-1.37)/.43)*(wreck.linked||wreck.shadowReturn?1-ease((finishTime-2.88)/.23):1)
  for(const it of items){
@@ -4105,7 +4107,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v045</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v046</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -4910,7 +4912,7 @@ function startDaily(){
  const c=dailyConfig()
  if(!c.opened||!c.rule){openDaily();return}
  if(!c.ruleSet){c.ruleSet=true;setCfg(c)}
- startAttack(dailyPlane(c),1,{...c,rules:[c.rule],boss:0,bombs:0,hits:0,foeKills:0,wave:0,turn:0,elite:false,eliteT:0,eliteLeft:0,final:false,warn:[],say:0,windT:0,windDir:1,stormT:2.8})
+ startAttack(dailyPlane(c),1,{...c,rules:[c.rule],boss:0,bombs:0,hits:0,foeKills:0,wave:0,turn:0,elite:false,eliteT:0,eliteLeft:0,final:false,warn:[],say:0,windT:0,stormT:4})
 }
 const dailyFoe=()=>{const d=attack.daily;return d.foe2&&++d.turn%2===0?d.foe2:d.foe}
 // 특수 적기: 나올 자리를 1.1초 먼저 알려 준다
@@ -6448,14 +6450,7 @@ function drawShip(b){
    clip(a,v,w*.16,h*.26)
    glow(a,v,39,'#ff4d38',.65+.28*Math.cos(b.mt*23))
   }
-  for(const line of b.lines){
-   const [a,z]=endpoints(line)
-   if(!a||!z||line.cut)continue
-   c.save()
-   if(a.age<1.04)c.setLineDash([6,7])
-   else beam(a.x,a.y,z.x,z.y,'#ff2e438a',12)
-   beam(a.x,a.y,z.x,z.y,a.age<1.04?'#ffe483':'#fff9dc',2);c.restore()
-  }
+  drawShipLines(b)
  }else{
   if(!b.guns.length&&b.cycle)for(const s of [-1,1]){
    for(let i=0;i<4;i++)beam(x+s*w*.19-w*.046,y+i*6,x+s*w*.19+w*.046,y+i*6,'#77e5ff',3)
@@ -6463,16 +6458,32 @@ function drawShip(b){
   }
   for(const g of b.guns)if(g.time>=0){
    clip(g.x,g.y-h*.13,w*.19,h*.39,g.fired?-14:0)
-   if(g.fired)continue
-   c.save()
-   const u=g.x+g.slope*(H-g.y)
-   if(!g.locked)c.setLineDash([7,10])
-   else beam(g.x,g.y,u,H,'#ed252683',19)
-   beam(g.x,g.y,u,H,g.locked?'#fff1aa':'#ff9c76',g.locked?4:2)
-   glow(g.x,g.y,g.locked?38:20,'#ff5733');c.restore()
+   drawGunLine(g)
   }
  }
  drawAct4ShipFx(b)
+}
+// 포획선과 조준선은 뇌운과 어둠 위에도 그린다
+function drawGunLine(g){
+ if(g.fired||g.time<0)return
+ c.save()
+ const u=g.x+g.slope*(H-g.y)
+ if(!g.locked)c.setLineDash([7,10])
+ else beam(g.x,g.y,u,H,'#ed252683',19)
+ beam(g.x,g.y,u,H,g.locked?'#fff1aa':'#ff9c76',g.locked?4:2)
+ glow(g.x,g.y,g.locked?38:20,'#ff5733');c.restore()
+}
+function drawShipLines(b){
+ if(!b.arrived)return
+ for(const line of b.lines||[]){
+  const [a,z]=endpoints(line)
+  if(!a||!z||line.cut)continue
+  c.save()
+  if(a.age<1.04)c.setLineDash([6,7])
+  else beam(a.x,a.y,z.x,z.y,'#ff2e438a',12)
+  beam(a.x,a.y,z.x,z.y,a.age<1.04?'#ffe483':'#fff9dc',2);c.restore()
+ }
+ if(b.type==='battleship')for(const g of b.guns)drawGunLine(g)
 }
 function shipBreak(w,t){
  const {x,y,h}=w
@@ -8273,6 +8284,7 @@ function resumeEndlessRun(s){
   trail:Array.isArray(f.trail)?f.trail.map(pt=>[pt[0],pt[1]]):undefined,
   pts:Array.isArray(f.pts)?f.pts.map(pt=>[pt[0],pt[1]]):undefined
  })):[]
+ if(camp.phase==='flight'&&s.mode==='wave'&&s.elapsed<2.6&&ruleDue(stage)&&camp.rulePickedStage===stage)camp.ruleSay=camp.rules.at(-1)
  endlessHangarPilot=camp.orig;endlessHangarCraft=camp.craft;endlessHangarDiff=difficulty
  if(camp.phase==='directive'){openEndlessDirective();return}
  if(camp.phase==='hangar'){openEndlessHangar(camp.hangarReason||'swap');return}
@@ -8438,7 +8450,7 @@ function applyRule(id){
  if(camp.rules.length>=3)camp.rules.shift()
  camp.rules.push(id)
  camp.ruleChoices=null
- camp.rulePickedStage=stage
+ camp.rulePickedStage=stage;camp.ruleSay=id;camp.stormT=3
  overlay=''
  launchEndlessStage()
 }
@@ -10299,31 +10311,6 @@ function enterEchoRelay(){
  enemies=[boss]
 }
 
-function updateAct4Rules(dt){
- const r=ruled()
- if(!r||!inFlight()||mode==='between')return
- if(hasRule('wind')){
-  r.windT=(r.windT||0)+dt
-  if(r.windT>6){r.windT=0;r.windDir=-(r.windDir||1)}
-  const push=(r.windDir||1)*38*dt
-  for(const b of red)b.x+=push
- }
- if(hasRule('storm')){
-  r.stormT=(r.stormT??2.8)-dt
-  if(r.stormT<=0){
-   r.stormT=3.4
-   act4Storms.push({x:clamp(p.x+rand(-90,90),44,436),age:0,warn:.95,live:.35})
-  }
-  for(const st of act4Storms){
-   st.age+=dt
-   if(st.age>=st.warn&&st.age<st.warn+st.live&&p.inv<=0&&Math.abs(p.x-st.x)<22+P.hit){
-    hurt();if(!inFlight())return
-   }
-  }
-  act4Storms=act4Storms.filter(st=>st.age<st.warn+st.live)
- }
-}
-
 function updateAct4Debris(dt){
  if(!isAct4())return
  if(act4Debris.length<6){
@@ -10468,6 +10455,18 @@ function drawFoeShard(e){
  c.beginPath();c.moveTo(0,-h*.52);c.lineTo(e.w*.52,-h*.03);c.lineTo(e.w*.14,h*.52);c.lineTo(-e.w*.14,h*.52);c.lineTo(-e.w*.52,-h*.03);c.closePath();c.clip()
  c.drawImage(m,s*.31,s*.06,s*.38,s*.41,-e.w/2,-h/2,e.w,h);c.restore()
 }
+const drawFuse=e=>{if(e.phase>0)glow(e.x,e.y,20,'#ff5a3c',.5+.5*Math.sin(clock*40))}
+// 피해야 할 선은 따로 두어 야간 비행의 어둠 위에도 그린다
+function drawFoeWarning(e){
+ if(e.type==='sniper'&&(e.smode==='aim'||e.smode==='lock')){
+  const lock=e.smode==='lock',x=e.x+Math.cos(e.aimA)*18,y=e.y+Math.sin(e.aimA)*18
+  beam(x,y,e.x+Math.cos(e.aimA)*H*1.2,e.y+Math.sin(e.aimA)*H*1.2,lock?'rgba(255,80,90,'+(.6+.4*Math.sin(clock*50))+')':'rgba(255,90,100,.38)',lock?2.5:1.2)
+ }
+ if(e.type==='mine'&&e.arm>0){
+  c.save();c.strokeStyle='rgba(255,90,90,'+(.4+.4*Math.sin(clock*40))+')';c.lineWidth=2
+  c.beginPath();c.arc(e.x,e.y,mineReach(),0,2*pi);c.stroke();c.restore();glow(e.x,e.y,18,'#ff5050',.5+.5*Math.sin(clock*45))
+ }
+}
 function drawAct4Foe(e){
  if(e.type==='seed_sprout'){drawSprout(e);return}
  if(e.type==='kamikaze'&&e.phase===2){
@@ -10482,21 +10481,14 @@ function drawAct4Foe(e){
   sprite(e.art,e.x,e.y,e.w,1,a)
   if(e.flash>0){c.save();c.globalCompositeOperation='lighter';sprite(e.art,e.x,e.y,e.w,.35,a);c.restore()}
  }
- if(e.type==='kamikaze'&&e.phase>0)glow(e.x,e.y,20,'#ff5a3c',.5+.5*Math.sin(clock*40))
+ if(e.type==='kamikaze')drawFuse(e)
  if(e.type==='shield'&&e.shield>0){
   const k=e.shield/e.maxShield
   c.save();c.lineCap='round'
   c.strokeStyle='rgba(120,210,255,.24)';c.lineWidth=13;c.beginPath();c.arc(e.x,e.y-6,38,.27*pi,.73*pi);c.stroke()
   c.strokeStyle=e.sflash>0?'#fff':'rgba(140,220,255,'+(.45+.5*k)+')';c.lineWidth=5;c.beginPath();c.arc(e.x,e.y-6,38,.27*pi,.73*pi);c.stroke();c.restore()
  }
- if(e.type==='sniper'&&(e.smode==='aim'||e.smode==='lock')){
-  const lock=e.smode==='lock',x=e.x+Math.cos(e.aimA)*18,y=e.y+Math.sin(e.aimA)*18
-  beam(x,y,e.x+Math.cos(e.aimA)*H*1.2,e.y+Math.sin(e.aimA)*H*1.2,lock?'rgba(255,80,90,'+(.6+.4*Math.sin(clock*50))+')':'rgba(255,90,100,.38)',lock?2.5:1.2)
- }
- if(e.type==='mine'&&e.arm>0){
-  c.save();c.strokeStyle='rgba(255,90,90,'+(.4+.4*Math.sin(clock*40))+')';c.lineWidth=2
-  c.beginPath();c.arc(e.x,e.y,mineReach(),0,2*pi);c.stroke();c.restore();glow(e.x,e.y,18,'#ff5050',.5+.5*Math.sin(clock*45))
- }
+ drawFoeWarning(e)
 }
 
 function drawOcto(e){
@@ -10591,6 +10583,9 @@ function drawSpider(e){
 function drawSprout(e){
  sprite(e.art,e.x,e.y,e.w,1,e.sproutStage==='sprout'?e.age*.8:0)
  if(e.flash>0){c.save();c.globalCompositeOperation='lighter';sprite(e.art,e.x,e.y,e.w,.35);c.restore()}
+ drawSproutTimer(e)
+}
+function drawSproutTimer(e){
  if(e.sproutStage==='seed'&&e.grow<2){ // it opens when the violet arc closes
   c.save();c.lineWidth=3;c.strokeStyle='rgba(200,130,255,'+(.6+(reduced?0:.4*Math.sin(clock*8)))+')'
   c.beginPath();c.arc(e.x,e.y,15,-pi/2,-pi/2+2*pi*(1-e.grow/2));c.stroke();c.restore()
@@ -10710,12 +10705,7 @@ function drawTrumanAmbush(e){
  }
 }
 
-function drawHaloCore(e){
- const k=e.breaking?'act4_halo_core_damaged':e.late?'act4_halo_core_rage':'act4_halo_core_base'
- if(e.breaking)glow(e.x,e.y,150,'#7ce2ff',.75+.2*Math.sin(clock*30))
- else glow(e.x,e.y,110,e.late?'#ff6e84':'#6cc9ff',.45+.12*Math.sin(clock*5))
- imageAt(k,e.x,e.y,e.w,e.h)
- if(e.flash>0){c.save();c.globalCompositeOperation='lighter';imageAt(k,e.x,e.y,e.w,e.h,.3);c.restore()}
+function drawCoreBeams(e){
  // Blue aim beams (1.0s aim with last 0.35s locked -> 0.45s live beam)
  for(const cb of e.coreBeams||[]){
   const sx=e.x+cb.ox,sy=e.y+28,ex=sx+Math.cos(cb.angle)*H,ey=sy+Math.sin(cb.angle)*H
@@ -10731,18 +10721,30 @@ function drawHaloCore(e){
   }
  }
 }
+function drawHaloCore(e){
+ const k=e.breaking?'act4_halo_core_damaged':e.late?'act4_halo_core_rage':'act4_halo_core_base'
+ if(e.breaking)glow(e.x,e.y,150,'#7ce2ff',.75+.2*Math.sin(clock*30))
+ else glow(e.x,e.y,110,e.late?'#ff6e84':'#6cc9ff',.45+.12*Math.sin(clock*5))
+ imageAt(k,e.x,e.y,e.w,e.h)
+ if(e.flash>0){c.save();c.globalCompositeOperation='lighter';imageAt(k,e.x,e.y,e.w,e.h,.3);c.restore()}
+ drawCoreBeams(e)
+}
 
+function drawEchoAim(e){
+ if(e.act!=='echo'||e.echoState!=='record')return
+ const sx=e.x+e.echoSide*56,sy=e.y+18
+ c.save();c.setLineDash([7,7])
+ beam(sx,sy,sx+Math.cos(e.recordAngle)*H,sy+Math.sin(e.recordAngle)*H,'#6cf2ff',2.2)
+ c.restore()
+ glow(sx,sy,24,'#6cf2ff',.8)
+}
 function drawAct4Boss(e){
  if(e.type==='echo_relay'){
   const k=e.echoState==='record'||e.echoState==='waitRepeat'?'act4_echo_active':e.late?'act4_echo_rage':'act4_echo_base'
   imageAt(k,e.x,e.y,e.w,e.h)
   if(e.flash>0){c.save();c.globalCompositeOperation='lighter';imageAt(k,e.x,e.y,e.w,e.h,.3);c.restore()}
   if(e.act==='echo'&&e.echoState==='record'){
-   const sx=e.x+e.echoSide*56,sy=e.y+18
-   c.save();c.setLineDash([7,7])
-   beam(sx,sy,sx+Math.cos(e.recordAngle)*H,sy+Math.sin(e.recordAngle)*H,'#6cf2ff',2.2)
-   c.restore()
-   glow(sx,sy,24,'#6cf2ff',.8)
+   drawEchoAim(e)
   }else if(e.echoState==='waitRepeat'){
    const sx=e.x-e.echoSide*56,sy=e.y+18
    glow(sx,sy,26,'#9df7ff',.7+.25*Math.sin(clock*24))
@@ -10778,42 +10780,6 @@ function drawAct4DuoHud(){
  return true
 }
 
-function drawAct4RulesBack(){
- if(!ruled()||!inFlight())return
- if(hasRule('wind')){
-  const dir=ruled().windDir||1
-  c.save();c.strokeStyle='rgba(200,235,255,.22)';c.lineWidth=1.4;c.beginPath()
-  for(let i=0;i<18;i++){
-   const x=((clock*260*dir+i*97)%480+480)%480,y=(i*79)%H
-   c.moveTo(x,y);c.lineTo(x+dir*32,y+6)
-  }
-  c.stroke();c.restore()
- }
- if(hasRule('storm')){
-  for(const st of act4Storms){
-   const hot=st.age>=st.warn
-   if(!hot){
-    box(st.x-22,86,44,H-86,0,'rgba(120,210,255,.16)')
-    c.save();c.setLineDash([8,8]);beam(st.x,86,st.x,H,'#a6e4ff',2);c.restore()
-    glow(st.x,96,26,'#92d6ff',.65)
-   }else{
-    box(st.x-22,86,44,H-86,0,'rgba(170,230,255,.65)')
-    beam(st.x,86,st.x,H,'#fff',6)
-   }
-  }
- }
-}
-
-function drawAct4NightMask(){
- if(!inFlight()||!hasRule('night'))return
- c.save();c.globalAlpha=1-blastLight()
- const g=c.createRadialGradient(p.x,p.y,55,p.x,p.y,215)
- g.addColorStop(0,'rgba(4,8,20,0)')
- g.addColorStop(.55,'rgba(4,8,20,.62)')
- g.addColorStop(1,'rgba(4,8,20,.88)')
- c.fillStyle=g;c.fillRect(0,0,480,H)
- c.restore()
-}
 
 </script>
 <script>
@@ -10834,8 +10800,7 @@ function act4RadioY(){ // null while nothing is on the air
  if(!isAct4()||!r||r.wait>0||approach||!inFlight())return null
  return mode==='between'?190:boss?.type==='truman'&&!boss.guarding?378:boss?158:104 // 트루먼은 얼굴과 손이 보이게 몸 아래로
 }
-// Above foes and bosses, below the craft and hostile fire. At night the mask covers everything under it,
-// so there the strip is painted after the mask with the craft left out.
+// Above foes and bosses, below the craft and hostile fire.
 // Lettering is the dear part, so each line is painted once and kept; it is laid on whole pixels to stay sharp.
 let radioArt=null,radioKey=''
 function radioStrip(r){
@@ -10856,7 +10821,6 @@ function drawAct4Radio(){
  if(y===null)return
  const art=radioStrip(r)
  c.save();c.globalAlpha=clamp(Math.min(r.age*7,(r.len-r.age)*5),0,1)
- if(hasRule('night')){c.beginPath();c.rect(0,0,480,H);c.arc(p.x,p.y,craftSpan(flightSize())*.55,0,2*pi);c.clip('evenodd')}
  const m=c.getTransform();c.setTransform(1,0,0,1,0,0);c.drawImage(art,Math.round(m.a*16+m.e),Math.round(m.d*y+m.f));c.restore()
 }
 // 보스가 내려오기 시작할 때 한 번. 86장부터는 이야기가 없다.
@@ -11346,6 +11310,148 @@ function drawTruman(e){
  }
  c.restore()
  if(e.guarding)drawTrumanAmbush(e)
+}
+
+</script>
+<script>
+// 046: 변이 규칙의 뇌우, 역풍, 야간 비행. 수치와 그리는 순서는 원작을 따른다. main.js 앞에 읽는다.
+// 무한 모드와 오늘의 출격이 함께 쓴다. 탄속 증가, 증원 편대, 철갑은 예전 자리에 그대로 있다.
+let stormClouds=null,stormArt=null
+const veiled=()=>inFlight()&&(hasRule('storm')||hasRule('night')) // 구름이나 어둠이 적을 덮는 규칙
+
+// 역풍: 서서히 세지다가 멎고, 반대쪽으로 분다. 한 번 도는 데 15.7초, 가장 셀 때 145
+function ruleWind(){
+ if(!hasRule('wind'))return 0
+ const g=Math.sin((ruled().windT||0)*.4),k=Math.abs(g)
+ return k<.3?0:Math.sign(g)*(k-.3)/.7*145
+}
+function updateAct4Rules(dt){
+ const r=ruled()
+ if(!hasRule('storm')){stormClouds=null;act4Storms=[]}
+ if(!r||!inFlight()||mode==='between')return
+ if(camp?.ruleSay&&mode==='wave'&&elapsed>=2.6){toast('변이 규칙 · '+RULES[camp.ruleSay].name+' · 점수 ×'+act4ScoreMul().toFixed(1),2.2);camp.ruleSay=null}
+ if(hasRule('wind')){
+  r.windT=(r.windT||0)+dt
+  const w=ruleWind()
+  if(w){
+   const add=w*1.1*dt // 탄의 옆 속도를 바꾸므로 길이 휜다. 탄 하나에 170까지만
+   for(const b of red)if(!b.dead&&Math.abs((b.drift||0)+add)<=170){b.drift=(b.drift||0)+add;b.vx+=add}
+   if(!inAct4Cutscene()){const q=w*.18*dt;p.x=clamp(p.x+q,18,462);if(drag)drag.tx=clamp(drag.tx+q,18,462)}
+  }
+ }
+ if(hasRule('storm'))stormStep(r,dt)
+}
+// 뇌우: 뇌운 네 개가 떠다닌다. 하나가 멈춰 1초 번쩍인 뒤 그 아래로 번개가 떨어진다
+function stormStep(r,dt){
+ if(!stormClouds){stormClouds=[0,1,2,3].map(i=>({x:rand(0,480),y:142+i*70+rand(-15,15),w:rand(150,200),sp:rand(20,38)*(i%2?-1:1),charge:0}));loadStormArt()}
+ driftClouds(dt)
+ r.stormT=(r.stormT??3)-dt
+ if(r.stormT<=0){
+  r.stormT=rand(4.5,6.5)
+  const near=stormClouds.filter(q=>q.x>40&&q.x<440&&q.charge<=0)
+  if(near.length){
+   const q=near[Math.floor(Math.random()*near.length)]
+   q.charge=1;act4Storms.push({x:q.x,y:q.y+q.w*.16,age:0,warn:1,live:.25});tone(1200,.9,.02,300)
+  }
+ }
+ for(const s of act4Storms){
+  const before=s.age;s.age+=dt
+  if(before<s.warn&&s.age>=s.warn){noise(.35,.12,900);tone(110,.4,.05,50,'triangle');shake=Math.max(shake,.25)}
+  if(s.age>=s.warn&&s.age<s.warn+s.live&&p.inv<=0&&p.y>s.y&&Math.abs(p.x-s.x)<12+P.hit){hurt();if(!inFlight())return}
+ }
+ act4Storms=act4Storms.filter(s=>s.age<s.warn+s.live)
+}
+// 장이 끝난 뒤에도 구름은 계속 흐른다. 번개가 지워졌으면 번쩍임도 멎는다
+function driftClouds(dt){
+ for(const q of stormClouds||[]){
+  if(!act4Storms.length)q.charge=0
+  if(q.charge>0){if((q.charge-=dt)<=0)q.sp=rand(20,38)*(Math.random()<.5?1:-1)}
+  else{q.x+=q.sp*dt;const e=q.w/2;if(q.x>480+e)q.x=-e;if(q.x<-e)q.x=480+e}
+ }
+}
+// 뇌운 그림은 있는 구름 그림을 어둡게 물들이고 흰 테두리를 둘러 한 번 만든다. 못 읽으면 동그라미로 그린다
+function loadStormArt(){
+ if(stormArt)return
+ fetchImage('cloud').then(img=>{
+  const w=360,h=Math.round(w*img.height/img.width),pad=16,cv=document.createElement('canvas'),body=document.createElement('canvas'),b=body.getContext('2d')
+  body.width=w;body.height=h;for(let i=0;i<2;i++)b.drawImage(img,0,0,w,h) // 두 번 겹쳐 옅은 가장자리까지 진하게
+  b.globalCompositeOperation='source-atop'
+  const q=b.createLinearGradient(0,h*.1,0,h*.9);q.addColorStop(0,'rgba(104,120,170,.66)');q.addColorStop(.5,'rgba(38,46,86,.86)');q.addColorStop(1,'rgba(12,16,40,.95)')
+  b.fillStyle=q;b.fillRect(0,0,w,h)
+  cv.width=w+pad*2;cv.height=h+pad*2;const g=cv.getContext('2d')
+  g.shadowColor='rgba(206,224,255,.95)';g.shadowBlur=9;g.drawImage(body,pad,pad);g.shadowBlur=0;g.drawImage(body,pad,pad);stormArt=cv
+ },()=>{})
+}
+function drawStormClouds(){
+ for(const q of stormClouds||[]){
+  const on=q.charge>0?reduced?.7:.5+.5*Math.sin(clock*40):0
+  if(on)glow(q.x,q.y,q.w*.62,'#bed2ff',.55*on)
+  c.save();c.globalAlpha=.93
+  if(stormArt){const h=q.w*stormArt.height/stormArt.width;c.drawImage(stormArt,q.x-q.w/2,q.y-h/2,q.w,h);if(on){c.globalCompositeOperation='lighter';c.globalAlpha=.5*on;c.drawImage(stormArt,q.x-q.w/2,q.y-h/2,q.w,h)}}
+  else for(let i=0;i<5;i++)dot(q.x+(i-2)*q.w*.17,q.y+(i%2?5:-4),q.w*.15,'#525d92')
+  c.restore()
+ }
+}
+function drawNight(){
+ const k=1-blastLight() // 폭탄이 터지는 동안은 어둠이 걷힌다
+ c.save();c.globalAlpha=k
+ const g=c.createRadialGradient(p.x,p.y,80,p.x,p.y,240);g.addColorStop(0,'rgba(4,6,22,0)');g.addColorStop(1,'rgba(4,6,22,.88)')
+ c.fillStyle=g;c.fillRect(-12,-12,504,H+24);c.restore()
+ // 멀리 있는 적은 붉은 불빛으로 보인다
+ for(const e of enemies)if(alive(e)&&distance(e,p)>140){
+  const r=isBoss(e)?11:5,a=.55+(reduced?0:.2*Math.sin(clock*6+e.x))
+  glow(e.x,e.y,r*3.2,'#ff505a',a*k);c.globalAlpha=k;dot(e.x,e.y,r*.55,'#ffb4ae');c.globalAlpha=1
+ }
+}
+// 적 그림과 함께 그리는 예고선은 뇌운과 어둠에 묻히므로 그 위에 한 번 더 그린다
+function drawVeiledWarnings(){
+ for(const e of enemies)if(alive(e)){
+  if(e.type==='sniper'||e.type==='mine')drawFoeWarning(e)
+  else if(e.type==='diver'&&e.lock>0)drawDiverLine(e)
+  else if(e.type==='spider')drawSpiderThreads(e)
+  else if(e.type==='halo_core')drawCoreBeams(e)
+  else if(e.type==='echo_relay'){drawEchoAim(e);drawAct4ShipFx(e)}
+  else if(e.flagship&&(e.type==='carrier'||e.type==='battleship')){drawShipLines(e);drawAct4ShipFx(e)}
+  else if(e.type==='kamikaze')drawFuse(e)
+  else if(e.type==='seed_sprout')drawSproutTimer(e)
+  else if(e.type==='truman'&&e.guarding)drawTrumanAmbush(e)
+ }
+}
+function drawBolts(){
+ for(const s of act4Storms){
+  const w=28,x=s.x-w/2
+  if(s.age<s.warn){
+   const f=reduced?.5:.5+.5*Math.sin(clock*40)
+   box(x,s.y,w,H-s.y,0,'rgba(200,215,255,'+(.1+.1*f)+')')
+   c.save();c.setLineDash([8,8]);for(const q of [x,x+w])beam(q,s.y,q,H,'rgba(200,215,255,.85)',1.6);c.restore()
+   beam(s.x,s.y,s.x,H,'rgba(255,255,255,'+(.25+.6*f)+')',2)
+  }else{
+   const a=Math.min(1,(s.warn+s.live-s.age)*6)
+   c.save();c.globalAlpha=a;box(s.x-w*.8,s.y,w*1.6,H-s.y,0,'rgba(200,215,255,.36)');box(x,s.y,w,H-s.y,0,'rgba(200,220,255,.6)')
+   arcLine(s.x,s.y,s.x,H);arcLine(s.x+3,s.y,s.x-3,H);c.restore()
+   if(!reduced&&!lightEffects){c.globalAlpha=.16*a;box(0,0,480,H,0,'#e1e8ff');c.globalAlpha=1}
+  }
+ }
+}
+function drawRuleWind(){
+ const w=ruleWind();if(!w)return
+ const d=Math.sign(w),a=Math.min(1,Math.abs(w)/50),n=480+160
+ c.save();c.lineCap='round'
+ for(let i=0;i<14;i++){const y=(i*71+40)%H,x=(((reduced?0:clock*520*d)+i*137)%n+n)%n-80;beam(x,y,x-d*(40+i%3*20),y,'rgba(220,230,255,'+.38*a+')',2)}
+ c.globalAlpha=.5+.5*a
+ // 장 이름, 보스 국면 글, 격파 글, 무전과 겹칠 때는 쉰다. 먹구름의 바람 표시와는 자리를 나눈다
+ const busy=approach||boss?.cue||mode==='between'||mode==='wave'&&elapsed<FIRST_WAVE||act4RadioY()!==null
+ if(!busy)letter(d>0?'바람  ▶▶':'◀◀  바람',240,boss?boss.wind?198:168:112,14,'#dce6ff','center')
+ c.restore()
+}
+// 적을 다 그린 다음, 우리 탄과 적 탄보다 먼저 그린다. 그래서 탄과 아이템은 어둠 속에서도 빛난다
+function drawAct4Rules(){
+ if(!ruled()||!inFlight())return
+ if(hasRule('storm'))drawStormClouds()
+ if(hasRule('night'))drawNight()
+ if(veiled())drawVeiledWarnings()
+ if(hasRule('storm'))drawBolts()
+ drawRuleWind()
 }
 
 </script>
