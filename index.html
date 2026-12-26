@@ -373,7 +373,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="구름바다 요격전 비행 화면"></canvas>
- <div id="panel"><div class="loading">v047 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v048 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -1737,7 +1737,7 @@ function wave(){
 }
 function bulletSpeed(){
  const g=growth()
- return D.speed*(stage<3?1:Math.max(1.1+.03*g,1.19+.012*g))*(isAct4()?act4BulletSpeedMul():hasRule('fast')?1.25:1)
+ return D.speed*(stage<3?1:Math.max(1.1+.03*g,1.19+.012*g))*(isAct4()?act4BulletSpeedMul():hasRule('fast')?1.25:1)*shipShot
 }
 function bullet(x,y,a,s,r=5,fuse=0,cosmetic=false,hue=0){
  const b={x,y,vx:Math.cos(a)*s*bulletSpeed(),vy:Math.sin(a)*s*bulletSpeed(),r,fuse,cosmetic}
@@ -2003,6 +2003,12 @@ function chooseRevival(resume){
  red=[];shake=0;finishTime=0;refresh()
  if(isAct4())saveEndlessRun();else if(isAct3())saveFinal();else if(stage>8)saveRecovery()
 }
+// 보스가 남기는 네 개: 화력, 수리, 폭탄, 보조 무기 하나
+function dropBossLoot(b){
+ const x=clamp(b.x,115,365),y=clamp(b.y,190,H-345)
+ for(const [i,k] of ['P','H','B','MLS'[Math.floor(rand(0,3))]].entries())
+  items.push({k,x:x+(i-1.5)*66,y:y-30*(i%2)})
+}
 function finish(result,e,x,y,mark){
  if(!inFlight())return
  dailyBossDown()
@@ -2010,11 +2016,8 @@ function finish(result,e,x,y,mark){
  emergency=moonTail=bombTail=null
  // Commit loot before any asynchronous ending or next-chapter load.
  items=items.filter(it=>!it.dead)
- if(stage!==stages.length||attack){
-  const x=clamp(wreck.x,115,365),y=clamp(wreck.y,190,H-345)
-  for(const [i,k] of ['P','H','B','MLS'[Math.floor(rand(0,3))]].entries())
-   items.push({k,x:x+(i-1.5)*66,y:y-30*(i%2)})
- }else items=[]
+ if(stage!==stages.length||attack)dropBossLoot(wreck)
+ else items=[]
  mode=result;finishTime=0;shake=.12;shots=[];red=[];delayed=[];net=storm=boss=null;pickupLabels=[];clearBlast()
  stopMotor();stopEffects()
  tone(1540,.13,.07,310,'triangle');noise(.105,.17,2700)
@@ -4127,7 +4130,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v047</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v048</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -8489,9 +8492,8 @@ function openEndlessIntro(index=0){
 
 function launchEndlessStage(skipIntro=false){
  overlay='';paused=false;stopMotor();stopEffects()
- const prevHp=p?.hp,prevMaxHp=p?.maxHp,prevPower=p?.power,prevBombs=p?.bombs,prevCont=p?.continues||0,prevLoaded=p?.loaded,prevSpent=!!p?.spent
+ const prevHp=p?.hp,prevMaxHp=p?.maxHp,prevPower=p?.power,prevBombs=p?.bombs,prevCont=p?.continues||0,prevLoaded=p?.loaded,prevItems=items||[]
  const wasStarted=!!camp.runStarted
- const fromSwap=wasStarted&&camp.phase==='hangar'&&camp.hangarReason==='swap'
  P=act4Plane(camp.craft,camp.orig)
  if(stage===34&&!skipIntro&&camp.phase!=='intro'&&!camp.stage34IntroDone){
   camp.stage34IntroDone=true
@@ -8508,7 +8510,8 @@ function launchEndlessStage(skipIntro=false){
   p.power=Number.isFinite(prevPower)?clamp(prevPower,1,5):3
   p.bombs=Number.isFinite(prevBombs)?clamp(prevBombs,0,5):D.bombs
   p.continues=prevCont
-  p.spent=fromSwap?prevSpent:false
+  items=prevItems.filter(it=>!it.dead) // 미처 못 주운 아이템은 다음 판으로 이어진다
+  p.spent=false // 기체를 바꾼 판도 필살기를 채우고 시작한다
   if(Number.isFinite(prevHp)&&Number.isFinite(prevMaxHp)&&prevMaxHp>0){
    p.hp=prevMaxHp===p.maxHp?clamp(prevHp,1,p.maxHp):clamp(Math.ceil(p.maxHp*prevHp/prevMaxHp),1,p.maxHp)
   }
@@ -8599,6 +8602,7 @@ function advanceEndless(skip){
 function finishEndlessStage(titleText,isRetreat=false){
  if(!camp||camp.stageCleared)return
  camp.stageCleared=true
+ if(boss)dropBossLoot(boss) // 물러난 보스도 남긴다. 저장보다 먼저 떨어뜨린다
  if(stage===83)camp.muteMimicVoice=true
  camp.clearBanner=titleText||('STAGE '+stage+' CLEAR')
  if(!isRetreat)addScore(endlessStage(stage).bonus)
@@ -8769,7 +8773,7 @@ function endlessAction(name){
 
 </script>
 <script>
-// Act 4: Weapons, 16-Craft Unique Secondary Weapons, 5 Satellite Kits, 9-Craft Shockwaves & Craft Drawing.
+// Act 4: Weapons, 16-Craft Unique Secondary Weapons, 5 Satellite Kits, Shockwaves for all 16 crafts & Craft Drawing.
 const S2={
  swallow:{cd:.42,beam:3.0,rgb:'120,255,200',hex:'#78ffc8'},
  hawk:{cd:.36,missile:1.3,per:2,rgb:'255,170,110',hex:'#ffaa6e'},
@@ -8787,9 +8791,9 @@ const S2={
  e_spider:{cd:.90,dps:26,zap:42,dur:1.6}
 }
 const SEC2_NAME={
- swallow:'깃털 위성·충격파',hawk:'미사일 위성',ox:'충격파·어뢰',owl:'달빛 위성·충격파',
- c_twin:'유도탄·충격파',c_beacon:'회전 광선',c_nest:'호위기',c_cloud:'낙뢰 구름·허리케인',
- c_fortress:'방패 위성',c_ace:'번개 위성',c_dread:'연쇄 번개',
+ swallow:'깃털 위성·충격파',hawk:'미사일 위성·충격파',ox:'충격파·어뢰',owl:'달빛 위성·충격파',
+ c_twin:'유도탄·충격파',c_beacon:'회전 광선·충격파',c_nest:'호위기·충격파',c_cloud:'낙뢰 구름·허리케인·충격파',
+ c_fortress:'방패 위성·충격파',c_ace:'번개 위성·충격파',c_dread:'연쇄 번개·충격파',
  e_octo:'먹물탄·충격파',e_spider:'전기 실 화살·충격파',e_seed:'민들레 위성·충격파',
  e_halo:'달빛 레이저·충격파',e_truman:'매·올빼미 위성·충격파'
 }
@@ -8802,8 +8806,8 @@ const SEC2_ROLE={
 }
 const SATS={e_halo:[[-46,-20],[46,-20]],swallow:[[-44,-4],[44,-4]],c_fortress:[[-34,-34],[34,-34]],c_ace:[[-40,-24],[40,-24]],hawk:[[-38,10],[38,10]]}
 const SHOCK_NORMAL=new Set(['ox','swallow','owl','c_twin','e_octo','e_truman'])
-const SHOCK_SMALL=new Set(['e_spider','e_seed','e_halo'])
-function shockScale(id){return SHOCK_NORMAL.has(id)?1:SHOCK_SMALL.has(id)?.5:0}
+const SHOCK_MIDDLE=.75 // 나머지 열 대. 탄을 지우는 반지름 112
+function shockScale(id){return SHOCK_NORMAL.has(id)?1:SHOCK_MIDDLE}
 
 function newSecState(){
  return {satT:0,satI:0,hm:0,shT:null,sec2T:0,tw:0,sweepDir:1,vxT:null,tpT:null,tlT:null,tzT:null,dreadT:0}
@@ -9114,7 +9118,7 @@ function updateAct4Secondary(dt){
   }
  }
  if(!inFlight()||inAct4Cutscene())return
- // 2. Expanding Shockwave for 9 crafts (6 normal + 3 small)
+ // 2. Expanding Shockwave for all 16 crafts (6 full + 10 at 3/4)
  const sc=shockScale(P.id)
  if(sc>0){
   if(secState.shT===null)secState.shT=P.id==='ox'?0:1.0
@@ -11019,7 +11023,11 @@ function initAct4Ship(b){
  else if(isAct2()&&open>0){b.act='net';b.actN=1;b.actT=Math.max(0,.72-open)} // v039 저장에서 열리던 출격구는 이어서 그물을 편다
  if(b.type==='echo_relay')b.echoState='idle'
 }
-function flyAct4Ship(b,dt){
+// 함선(검은그물, 쌍벼락, 협공, 메아리)의 탄만 조금 느리게 한다. 터진 뒤의 조각탄은 burstSpeed에 따로 곱한다.
+const SHIP_SHOT=.85
+let shipShot=1
+function flyAct4Ship(b,dt){shipShot=SHIP_SHOT;stepAct4Ship(b,dt);shipShot=1}
+function stepAct4Ship(b,dt){
  if(b.rest===undefined)initAct4Ship(b)                 // v038 저장 속의 배도 여기서 채운다
  const solo=!b.duoBoss||enemies.filter(e=>e.duoBoss&&alive(e)).length<2
  const top=b.type==='echo_relay'?215:(b.duoBoss?150:182)+b.h*.5,inT=1.55
@@ -11097,7 +11105,7 @@ const SHIP_STEP={
  },
  bomb(b){                                               // 낮게 훑으며 폭탄을 흘린다. 1.1초 뒤 여섯 갈래로 터진다
   if(b.actT>=.3+b.actN*.3&&b.actN<(b.late?6:5)){
-   const q=bayAt(b,[0,-1,1][b.actN%3]);red.push({x:q.x,y:q.y,vx:b.vx*.25,vy:120*bulletSpeed(),r:9,fuse:1.1,cosmetic:false,hue:1,burst:6,burstSpeed:135});b.actN++;tone(150,.1,.02,90,'triangle')
+   const q=bayAt(b,[0,-1,1][b.actN%3]);red.push({x:q.x,y:q.y,vx:b.vx*.25,vy:120*bulletSpeed(),r:9,fuse:1.1,cosmetic:false,hue:1,burst:6,burstSpeed:135*SHIP_SHOT});b.actN++;tone(150,.1,.02,90,'triangle')
   }
   return b.actT>=2.1
  },
@@ -11145,7 +11153,7 @@ const SHIP_STEP={
  split(b){                                              // 큰 포탄을 던진다. .95초 뒤 여덟 갈래로 터진다
   if(b.actT>=.4+b.actN*.4){
    const s=b.actN%2?-b.dir:b.dir,q=muzzleAt(b,s),a=Math.atan2(p.y-q.y,p.x-q.x),v=175*bulletSpeed()
-   red.push({x:q.x,y:q.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:11,fuse:.95,cosmetic:false,hue:1,burst:8,burstSpeed:145})
+   red.push({x:q.x,y:q.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:11,fuse:.95,cosmetic:false,hue:1,burst:8,burstSpeed:145*SHIP_SHOT})
    b.actN++;b.kick=.8;noise(.12,.14,300);effect('burst',q.x,q.y,46,.18)
   }
   return b.actN>=(b.late?4:2)
