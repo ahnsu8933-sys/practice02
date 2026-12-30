@@ -394,7 +394,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="구름바다 요격전 비행 화면"></canvas>
- <div id="panel"><div class="loading">v055 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v057 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -1354,6 +1354,7 @@ function topHud(){
  c.restore()
  }else{const we=waveEnd();box(20,89,440,5,2,'#292136');box(20,89,440*Math.min(we,elapsed)/we,5,2,'#ffb750')}
  if(boss&&emergency)emergencyGauge(urgent)
+ grazeHud()
  attackHud()
 }
 
@@ -1805,7 +1806,6 @@ function stageLabel(){
 }
 // The warning belongs to the wave. Age zero is an active, resumable warning.
 function closeWave(){
- if(isAct4()){closeAct4Wave();return}
  if(isAct2()&&camp.chStage===2){keys.clear();drag=null;openRecovery('shadow');return}
  if(stage===1&&!whaleImages.every(k=>im[k]))prepare(whaleImages,startWarning)
  else startWarning()
@@ -1945,6 +1945,7 @@ function flyEscort(e,dt){
 function flyEnemy(e,dt){
  if(!alive(e))return
  e.age+=dt;e.flash=Math.max(0,e.flash-dt)
+ if(e.flank){flyFlank(e,dt);return}
  if(e.act4Foe){flyAct4Foe(e,dt);return}
  if(e.wave4){flyWave4(e,dt);return}
  if(e.claw){flyClaw(e,dt);return}
@@ -2092,7 +2093,6 @@ function hit(e,n,x,y,bySkill=false){
  effect('burst',e.x,e.y,e.w*1.38,.36)
  if(e.claw)cutLine(e)
  if(e.type==='splitter'||e.type==='mine')splitOnDeath(e)
- if(e.stage34Final&&isAct4()){finishEndlessStage('STAGE 34 CLEAR · 잔해 해역 돌파');return}
  const dropRate=isAct3()?Math.min(1,e.drop*2.5):e.drop
  if(Math.random()<dropRate){
   const pool='PPPPBBHHMLS'
@@ -2265,6 +2265,7 @@ function update(dt){
    p.supplied=t;items.push({k:'P',x:clamp(p.x,64,416),y:94})
   }
  }
+ if(!boss&&!approach)flankStep(dt)
  dailyStep(dt)
  updateAct4Debris(dt)
  updateAct4Rules(dt)
@@ -4161,6 +4162,7 @@ function fieldArt(){
  if(inFlight()){
   dot(p.x,p.y,P.hit+2,'#09375b');dot(p.x,p.y,P.hit+.3,'#5afaff');dot(p.x,p.y,1.7,'white')
  }
+ drawFlankWarn()
  if(approach)drawWarning()
  if(!guard84)topHud()
  if(downed()||mode==='cutin')return
@@ -4276,7 +4278,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v055</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v057</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -4871,8 +4873,8 @@ let attack=null,setupFor='story',attackLevel=clamp(Math.round(+read('attack.leve
 const attackStage=()=>(attack?.lap||0)*8+stage
 // 이야기가 없는 비행: 무전, 엔딩, 인연 장면이 모두 빠진다. 어려움 시험이 지나던 길과 같다
 const noStory=()=>difficulty===2||!!attack
-const waveEnd=()=>attack?ATTACK_WAVE:isAct4()?act4WaveEnd():WAVE_END
-const waveLimit=()=>attack?ATTACK_LIMIT:isAct4()?act4WaveLimit():WAVE_LIMIT
+const waveEnd=()=>attack?ATTACK_WAVE:WAVE_END
+const waveLimit=()=>attack?ATTACK_LIMIT:WAVE_LIMIT
 // 57.6초에 걸쳐 바뀌는 적 편대의 순서를 28초 안에 보여 준다
 const wavePhase=()=>attack?elapsed*WAVE_END/ATTACK_WAVE:elapsed
 // 일반전을 앞당겨 끝낼 때. 다음 편대의 시각도 같은 만큼 옮긴다. 안 옮기면 밀린 편대가 한꺼번에 쏟아진다
@@ -4958,9 +4960,22 @@ function attackGraze(){
    addScore(40*(1+.15*(attackStage()-1)))
    effect('spark',p.x+(b.x-p.x)*.5,p.y+(b.y-p.y)*.5,24,.14)
    if(clock-(attack.gtone||0)>.06){attack.gtone=clock;tone(1900,.035,.014,2300,'triangle')}
-   if(attack.grazes%25===0)toast('스치기 '+attack.grazes,1)
+   if(attack.daily?.missions.includes('graze')&&attack.grazes===dailyM('graze').n){toast('미션 달성 · '+dailyText('graze',attack.daily),1.8);tone(784,.3,.05,1175,'triangle')}
+   else if(attack.grazes%25===0)toast('스치기 '+attack.grazes,1)
   }
  }
+}
+
+// 056: 스치기 횟수. 원작처럼 3분 출격과 무한 모드에서 늘 보인다. 오늘의 미션이 스치기면 목표도 함께 보인다
+let grazeSeen=0,grazeAt=-9
+function grazeHud(){
+ if(!inFlight()||approach||!attack&&(!isAct4()||act4RadioY()!==null))return
+ if(attack&&(attack.over>0||attack.reason))return
+ const n=attack?attack.grazes:camp?.grazes||0,goal=attack?.daily?.missions.includes('graze')?dailyM('graze').n:0,done=goal&&n>=goal
+ if(n!==grazeSeen){if(n>grazeSeen)grazeAt=clock;grazeSeen=n}
+ const hot=clock>=grazeAt&&clock-grazeAt<.18,y=boss?168:110,w=goal?done?136:128:92
+ box(16,y-12,w,24,9,done?'#0f3a2ce0':'#0c1830d8');box(16,y-7,3,14,1.5,done?'#7ff0a8':'#8fd8ff')
+ letter(goal?done?'스치기 '+n+' · 달성':'스치기 '+n+' / '+goal:'스치기 '+n,26,y+.5,15,done?'#a9ffc4':hot?'#fff':'#c9ecff','left',w-16)
 }
 
 /* ---------- 화면 ---------- */
@@ -5251,7 +5266,7 @@ function dailyHud(){
  const text=d.eliteT>0&&d.eliteLeft>0?'엘리트 '+d.eliteLeft+'기 · '+Math.ceil(Math.min(20,d.eliteT))+'초':d.final?'최종 국면 · 점수 ×1.5':''
  for(const w of d.warn){
   if(w.t>1.1)continue
-  const x=clamp(w.x,34,446),y=(boss?176:124)+(text&&Math.abs(x-240)<112?26:0), // 가운데 글판을 비켜서
+  const x=clamp(w.x,34,446),y=(boss?176:124)+(x<172||text&&Math.abs(x-240)<112?26:0), // 스치기 판과 가운데 글판을 비켜서
    k=reduced?.8:.55+.45*Math.sin(clock*18)
   c.save();c.globalAlpha=k;poly([[x-10,y-9],[x+10,y-9],[x,y+9]],w.elite?'#ffd45a':'#ff6a78');c.restore()
   letter(ACT4_FOE_NAMES[w.type],x,y-19,12,w.elite?'#ffe79a':'#ffc0c6','center',90)
@@ -8024,10 +8039,7 @@ function act4StageSpec(n){
  const sky=act4Sky(n)
  const bonus=6000+Math.max(0,n-34)*400
  if(n===34){
-  return {
-   stage:34,kind:'intro',id:'intro',name:'잔해 해역',short:'잔해 해역',sky,
-   art:[],hp:0,points:0,width:0,ratio:1,bonus
-  }
+  return {...act4StageSpec(38),stage:34,sky,bonus,cycle:0} // 057: 34장의 보스는 38장과 같은 메아리다
  }
  if(n===85){
   return {
@@ -8490,6 +8502,7 @@ function resumeEndlessRun(s){
  difficulty=s.d;stage=s.stage;reset()
  restoreFlight(s,true)
  enemies.forEach(foeDefaults)
+ if(stage===34&&boss?.type==='boss'){const k=boss.hp/boss.max;enterEchoRelay();boss.hp=Math.max(1,Math.ceil(boss.max*k))} // v056 저장의 방패별은 남은 체력만큼의 메아리로 바꾼다
  if(boss?.type==='octo')octoDefaults(boss)
  if(boss?.type==='spider')spiderDefaults(boss)
  if(boss?.type==='seed')seedDefaults(boss)
@@ -9755,7 +9768,7 @@ function spawnFoeWave(){
  const seen=camp.seenFoes||(camp.seenFoes=[])
  if(!seen.includes(type)){seen.push(type);announceFoe(type)}
 }
-// The basic squads of stage 35 on. Stage 34 and acts 1 to 3 keep their own.
+// The basic squads of the endless mode. Acts 1 to 3 keep their own.
 function spawnWave4(type,x,y,extra={}){
  spawn(type,x,y)
  const e=enemies.at(-1),late=e.type!==type
@@ -9804,28 +9817,14 @@ const FOE_GAP=1.2 // 049: 무한 모드의 소형 적 편대가 나오는 간격
 function act4WaveGap(){return Math.max(1.1,rand(1.3,2.1)-Math.max(.04*act4Growth(),.14+.012*act4Growth()))*D.gap}
 
 function act4Wave(){
- if(stage!==34){
-  // Only foes on or just above the screen count. A full sky is looked at again half a second later.
-  if(enemies.filter(e=>!isBoss(e)&&alive(e)&&e.y>-60&&e.y<H+20).length>=act4CrowdCap()){nextWave=elapsed+.5;return}
-  if(Math.random()<(stage>=49?.4:.25))spawnFoeWave()
-  else act4Patrol()
-  nextWave=elapsed+act4WaveGap()*FOE_GAP*(hasRule('swarm')?.75:1)/(1+act4LateK())
-  return
- }
- // Stage 34 intro wave: lighter debris field with final heavy at 24s
- if(enemies.filter(e=>!isBoss(e)&&alive(e)).length>=act4CrowdCap()){nextWave+=1.1*D.gap;return}
- const n=pattern++
- if(n%3===0){
-  const x=rand(90,390)
-  for(let i=0;i<4;i++)spawn('scout',x,-32-i*48,i*.6)
- }else if(n%3===1){
-  spawnAct4Foe('mine',rand(80,220),-40);spawnAct4Foe('mine',rand(260,400),-90)
- }else spawn('gun',rand(90,390),-50)
- nextWave+=2.6*D.gap
+ // Only foes on or just above the screen count. A full sky is looked at again half a second later.
+ if(enemies.filter(e=>!isBoss(e)&&alive(e)&&!e.flank&&e.y>-60&&e.y<H+20).length>=act4CrowdCap()){nextWave=elapsed+.5;return}
+ if(Math.random()<(stage>=49?.4:.25))spawnFoeWave()
+ else act4Patrol()
+ nextWave=elapsed+act4WaveGap()*FOE_GAP*(hasRule('swarm')?.75:1)/(1+act4LateK())
 }
 
-// The debris field of stage 34 plays as it always did, so its mines keep their old reach and burst.
-const mineReach=()=>stage===34?84:82
+const mineReach=()=>82
 function foeBlast(e,n,s){
  ring(e.x,e.y,n,s,rand(0,1),1)
  effect('burst',e.x,e.y,78,.32)
@@ -9879,18 +9878,17 @@ function flyAct4Foe(e,dt){
    }
   }else{e.y-=90*dt;if(e.y<-45)e.dead=true}
  }else if(e.type==='mine'){
-  const intro=stage===34
-  e.y+=(intro?46:45)*dt;e.x=clamp(e.base+Math.sin(e.age*.8)*(intro?24:25),24,456)
+  e.y+=45*dt;e.x=clamp(e.base+Math.sin(e.age*.8)*25,24,456)
   if(!e.arm&&distance(e,p)<mineReach()){e.arm=.7;tone(1100,.12,.03,1100,'square')}
   if(e.arm&&(e.arm-=dt)<=0){
-   if(intro){ring(e.x,e.y,10,130,e.age,1);effect('burst',e.x,e.y,76,.32)}else foeBlast(e,12,130)
+   foeBlast(e,12,130)
    e.dead=true
   }
   if(e.y>H+45)e.dead=true
  }else if(e.type==='seed_sprout')flySproutling(e,dt,fr)
 }
 function splitOnDeath(e){
- if(e.type==='mine'){if(stage!==34)foeBlast(e,8,110);return}
+ if(e.type==='mine'){foeBlast(e,8,110);return}
  if(e.type!=='splitter')return
  for(const vx of [-130,0,130])spawnAct4Foe('shard',e.x,e.y,{vx,vy:150})
 }
@@ -9907,27 +9905,8 @@ function foeDefaults(e){
  if(e.act4Foe&&s){e.w=s[4];e.art=s[5]}
 }
 
-// ---- Stage 34 intro finish ----
-function act4WaveEnd(){return stage===34?24:WAVE_END}
-function act4WaveLimit(){return stage===34?28:WAVE_LIMIT}
 
-function closeAct4Wave(){
- const spec=endlessStage(stage)
- if(spec.kind==='intro'){
-  if(!camp.stage34Heavy){
-   camp.stage34Heavy=true
-   spawn('heavy',240,-50)
-   enemies.at(-1).stage34Final=true
-   toast('잔해 해역 대형기 출현!',1.6)
-   return
-  }
-  if(!enemies.some(e=>alive(e)))finishEndlessStage('STAGE 34 CLEAR · 잔해 해역 돌파')
-  return
- }
- startWarning()
-}
-
-// ---- Stage 35+ Boss Entry ----
+// ---- Boss Entry ----
 function enterAct4Boss(){
  const spec=endlessStage(stage)
  approach=null;mode='boss';delayed=[];red=[]
@@ -11687,6 +11666,57 @@ function drawAct4Rules(){
  if(veiled())drawVeiledWarnings()
  if(hasRule('storm'))drawBolts()
  drawRuleWind()
+}
+
+</script>
+<script>
+// 056: 옆에서 들어오는 적기. 스스로 겨누는 무기를 가진 기체는 가운데 서 있기만 해도 보스까지 갈 수 있어서,
+// 회수 작전의 까마귀 둥지와 폭풍눈, 무한 모드의 먹구름과 폭풍눈에게만 보낸다. 다른 기체의 전투는 그대로다.
+const FLANK_FIRST=6,FLANK_GAP=5.4,FLANK_LAST=WAVE_END-4,FLANK_WARN=1
+const flankOn=()=>mode==='wave'&&!attack&&!approach&&(isAct2()?['c_nest','c_dread']:isAct4()?['c_cloud','c_dread']:[]).includes(P.id)
+let flankLane=0 // 예고한 높이. 저장하지 않는다. 이어 하면 지금 높이로 온다
+// 몇 번째 편대인지는 흐른 시간으로만 정한다. 그래서 저장과 이어 하기가 그대로 된다
+const flankTurn=t=>t<FLANK_FIRST||t>FLANK_LAST?-1:Math.floor((t-FLANK_FIRST)/FLANK_GAP)
+function flankStep(dt){
+ if(!flankOn())return
+ const before=elapsed-dt
+ if(flankTurn(elapsed+FLANK_WARN)>flankTurn(before+FLANK_WARN)){flankLane=p.y;tone(990,.06,.03,990,'square')}
+ const n=flankTurn(elapsed)
+ if(n>flankTurn(before)){sendFlank(n,clamp(flankLane||p.y,H*.42,H-70));flankLane=0}
+}
+// 번갈아 온다: 두 줄로 가로질러 가는 정찰기, 멈춰 겨눈 뒤 달려드는 돌격기
+function sendFlank(n,lane){
+ const dive=n%2===1,rows=difficulty===0?1:2
+ for(const s of [-1,1])for(let i=0;i<rows;i++){
+  const y=dive?clamp(lane-70-i*95,170,H-90):clamp(lane+(i?-46*s:0),170,H-50)
+  spawn(dive?'diver':'scout',240+s*(275+i*(dive?0:62)),y)
+  const e=enemies.at(-1)
+  // 스스로 겨누는 무기에 닿자마자 사라지지 않게 단단하다. 점수와 아이템은 적게 준다
+  Object.assign(e,{flank:-s,lane:y,points:50,drop:.03,cd:.5+i*.35})
+  e.hp=e.max=Math.ceil((isAct4()?34:20+(stage-9)*.3)*D.life)
+ }
+}
+function flyFlank(e,dt){
+ if(e.type==='diver'){
+  if(e.lock===undefined){e.x+=e.flank*215*dt;if(e.flank>0?e.x>=46:e.x<=434){e.lock=.55;e.angle=Math.atan2(p.y-e.y,p.x-e.x)}}
+  else if(e.lock>0)e.lock-=dt
+  else{e.x+=Math.cos(e.angle)*dt*366;e.y+=Math.sin(e.angle)*dt*366}
+ }else{
+  e.x+=e.flank*178*dt;e.y=e.lane+14*Math.sin(e.age*3)
+  if((e.cd-=dt)<=0&&onField(e)&&Math.abs(e.x-p.x)>90){aim(e.x,e.y+9,1,171);e.cd=9}
+ }
+ if(e.y>H+70||e.y<60||(e.flank>0?e.x>520:e.x<-40)||e.age>9)e.dead=true
+}
+// 들어올 높이를 1초 먼저 양쪽 가장자리에 알린다
+function drawFlankWarn(){
+ if(!flankLane||!flankOn())return
+ const y=clamp(flankLane,H*.42,H-70),k=reduced?.9:.7+.3*Math.sin(clock*18)
+ c.save();c.globalAlpha=k
+ for(const s of [-1,1]){
+  const x=240-s*226
+  for(const d of [0,11])poly([[x+s*d,y-10],[x+s*(d+10),y],[x+s*d,y+10]],'#ff6a78')
+ }
+ c.restore()
 }
 
 </script>
