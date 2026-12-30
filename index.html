@@ -394,7 +394,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="구름바다 요격전 비행 화면"></canvas>
- <div id="panel"><div class="loading">v057 · 구름바다를 펼치는 중…</div></div>
+ <div id="panel"><div class="loading">v058 · 구름바다를 펼치는 중…</div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -4043,15 +4043,7 @@ function fieldArt(){
  if(!guard84)for(const b of shots){
   c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vx,-b.vy))
   if(b.kind==='hurricane'){
-   c.rotate(clock*8+(b.seed||0))
-   glow(0,0,34,'#9cc8ff',.45)
-   c.strokeStyle='rgba(200,225,255,.78)';c.lineWidth=2.4
-   for(let j=0;j<3;j++){
-    const a=j*2*pi/3
-    c.beginPath();c.arc(0,0,28,a,a+1.45);c.stroke()
-    c.beginPath();c.arc(0,0,17,a+.5,a+1.8);c.stroke()
-   }
-   dot(0,0,7,'rgba(235,246,255,.85)')
+   c.rotate(-Math.atan2(b.vx,-b.vy));drawHurricane(b)
   }else if(b.kind==='torpedo'){
    glow(0,0,22,'#ff9e42',.5)
    box(-7,-15,14,28,7,'#b94710');box(-4.5,-12,9,22,4.5,'#ffad4d')
@@ -4209,6 +4201,36 @@ function draw(){
  else if(paused||['help','over','clear'].includes(mode))box(0,0,480,H,0,'#080e2295')
 }
 
+// 058: 먹구름의 작은 태풍. 원작처럼 위에서 내려다본 모습이다. 몸통, 나선 구름띠, 눈을 겹친 회전 모습 18장을 처음 한 번만 만들어 둔다.
+let hurricaneArt=null
+function hurricaneFrames(){
+ if(hurricaneArt)return hurricaneArt
+ const layer=paint=>{const k=document.createElement('canvas');k.width=k.height=320;const g=k.getContext('2d');g.setTransform(4,0,0,4,160,160);paint(g);return k}
+ const disc=(g,x,y,r,fill)=>{g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,2*pi);g.fill()}
+ const body=layer(g=>{
+  const sh=g.createRadialGradient(6,9,8,6,9,29);sh.addColorStop(0,'rgba(12,20,44,.5)');sh.addColorStop(1,'rgba(12,20,44,0)');disc(g,6,9,29,sh)
+  const f=g.createRadialGradient(0,0,4,0,0,27);f.addColorStop(0,'rgba(120,142,200,.95)');f.addColorStop(.6,'rgba(86,106,166,.8)');f.addColorStop(1,'rgba(70,88,148,0)');disc(g,0,0,27,f)
+ })
+ // 바깥 끝은 가늘고 가운데로 갈수록 굵은 띠. 시계 반대 방향으로 돌고 꼬리는 뒤로 처진다
+ const arms=layer(g=>{
+  const band=(turn,from,to,thick,color)=>{const out=[],inn=[]
+   for(let i=0;i<=36;i++){const t=i/36,a=turn+t*3.5,r=from+(to-from)*Math.pow(t,.85),w=thick*Math.pow(1-t,.75)+.25;out.push([Math.cos(a)*(r+w),Math.sin(a)*(r+w)]);inn.unshift([Math.cos(a)*(r-w),Math.sin(a)*(r-w)])}
+   g.fillStyle=color;g.beginPath();[...out,...inn].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+  for(let j=0;j<3;j++){const a=j*2*pi/3;band(a,8,33,4.6,'rgba(168,188,232,.75)');band(a+.06,7.6,31.5,3.2,'rgba(250,252,255,.96)');band(a+1.05,9,26,1.3,'rgba(222,232,255,.7)')}
+ })
+ const eye=layer(g=>{
+  const l=g.createRadialGradient(-10,-12,2,-4,-5,30);l.addColorStop(0,'rgba(255,255,255,.34)');l.addColorStop(.5,'rgba(255,255,255,0)');disc(g,0,0,26,l)
+  const d=g.createRadialGradient(-8,-9,16,0,0,28);d.addColorStop(0,'rgba(34,46,96,0)');d.addColorStop(.75,'rgba(34,46,96,.24)');d.addColorStop(1,'rgba(34,46,96,0)');disc(g,0,0,28,d)
+  disc(g,0,0,7.6,'#ffffff');const h=g.createRadialGradient(1.2,1.4,.5,0,0,5.4);h.addColorStop(0,'#16224c');h.addColorStop(1,'#3b5190');disc(g,0,0,5.2,h)
+ })
+ // 띠 셋이 같은 모양이라 3분의 1바퀴만 있으면 된다
+ return hurricaneArt=Array.from({length:18},(_,i)=>{const k=document.createElement('canvas'),g=k.getContext('2d');k.width=k.height=160;g.translate(80,80);for(const q of [body,arms,eye]){g.save();if(q===arms)g.rotate(-i*pi/27);g.drawImage(q,-80,-80,160,160);g.restore()}return k})
+}
+function drawHurricane(b){
+ const art=hurricaneFrames(),turn=clock*7+(b.seed||0)
+ c.save();c.globalAlpha*=clamp(b.life*2,0,1);c.drawImage(art[Math.floor(turn*27/pi)%18],-40,-40,80,80);c.restore()
+}
+
 </script>
 <script>
 async function loadImage(url){
@@ -4278,7 +4300,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v057</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v058</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
