@@ -397,7 +397,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="구름바다 요격전 비행 화면"></canvas>
- <div id="panel"><div class="loading"><b>구름바다 요격전</b><div class="loadbar"><i></i></div><span>v059 · 구름바다를 펼치는 중…</span></div></div>
+ <div id="panel"><div class="loading"><b>구름바다 요격전</b><div class="loadbar"><i></i></div><span>v062 · 구름바다를 펼치는 중…</span></div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -409,12 +409,12 @@ body.depths:before{background:#070e1d;filter:none}
 <div id="tip" role="status" hidden></div>
 <script>
 // 059: 내려받은 만큼 막대를 채운다. 전체 크기는 build.cjs가 적는다. 0이면 막대 없이 기다린다
-{const total=12732477,box=document.querySelector('.loading'),bar=box.querySelector('i'),text=box.querySelector('span')
+{const total=12736670,box=document.querySelector('.loading'),bar=box.querySelector('i'),text=box.querySelector('span')
  const step=()=>{
   if(!box.isConnected)return
   let n=0;for(const s of document.scripts)for(let t=s.firstChild;t;t=t.nextSibling)n+=t.length
   const k=Math.min(99,Math.floor(n/total*100))
-  bar.style.width=k+'%';text.textContent='v059 · 구름바다를 펼치는 중 '+k+'%';setTimeout(step,100)
+  bar.style.width=k+'%';text.textContent='v062 · 구름바다를 펼치는 중 '+k+'%';setTimeout(step,100)
  }
  if(total)step()
 }
@@ -1860,7 +1860,7 @@ function advanceWarning(dt){
 }
 function enterWhale(){
  approach=null
- const w=Math.min(395,H*.437),hp=Math.round([800,1280,1700][difficulty]*bossLife()*bossPace().hp)
+ const w=Math.min(395,H*.437),hp=part1Hp(Math.round([800,1280,1700][difficulty]*bossLife()*bossPace().hp))
  mode='boss';delayed=[]
  boss={uid:++nextId,type:'whale',x:240,y:155-w*.577,w,age:0,max:hp,hp,cd:2.6,ring:4.6,
   mine:difficulty===0?4:1.8,burst:0,reinforce:7,flash:0,entering:true}
@@ -1972,6 +1972,7 @@ function flyEnemy(e,dt){
  if(!alive(e))return
  e.age+=dt;e.flash=Math.max(0,e.flash-dt)
  if(e.flank){flyFlank(e,dt);return}
+ if(e.wing){flyWing(e,dt);return}
  if(e.act4Foe){flyAct4Foe(e,dt);return}
  if(e.wave4){flyWave4(e,dt);return}
  if(e.claw){flyClaw(e,dt);return}
@@ -2254,7 +2255,7 @@ function update(dt){
  if(mode==='title'||mode==='help'){layerTime+=dt*.22;return}
  if(!inFlight()&&mode!=='falling'&&mode!=='victory')return
  shake=Math.max(0,shake-dt)
- for(const f of effects){f.life-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt}
+ for(const f of effects){f.life-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='bossDown')bossDownStep(f,dt)}
  effects=effects.filter(f=>f.life>0)
  if(!inFlight()){
   finishTime+=dt
@@ -2276,7 +2277,7 @@ function update(dt){
  if(!boss&&!approach){
   elapsed=Math.min(wLim,elapsed+dt)
   if(elapsed<wEnd-1e-8){
-   if(elapsed>=nextWave-1e-8){if(dailyWave()){}else if(isAct4())act4Wave();else if(stage===1)wave();else if(stage===2)nightWave();else patrolWave()}
+   if(elapsed>=nextWave-1e-8){const had=enemies.length;if(dailyWave()){}else if(isAct4())act4Wave();else if(stage===1)wave();else if(stage===2)nightWave();else patrolWave();sideEntry(had)}
    while(delayed.length&&elapsed>=delayed[0].at){
     const d=delayed.shift();spawn(d.type,d.x)
    }
@@ -2396,9 +2397,14 @@ const shipTempo=()=>(isAct2()?.78+.22*((camp?.chapter||1)-1)/6:1)*bossPace().fir
 // 047: 보스의 세기. hp는 보스 체력, fire는 공격이 도는 빠르기에 곱한다.
 // 3분 출격과 오늘의 출격은 늘 1배다. 1부는 체력만 올린다.
 const SAME={hp:1,fire:1}
-const PART1_HP=[1,1.25,1.2,1.4,1.3,1.25,1.4,1.35,1.1] // 050: 스토리 1~8장 보스의 체력
 const FINAL_PACE=[{hp:1.7,fire:1.2},{hp:1.4,fire:1.2},{hp:1.9,fire:1.2},{hp:1.25,fire:1.1}] // 30, 31, 32, 33장
 const shipEase=(hp,fire)=>({hp:hp*.93,fire:fire*.93}) // 049: 함선만 조금 약하게
+// 062: 스토리 1~8장 보스의 체력. 구름고래 1,500에서 한 장에 100씩 오른다(일반). 쉬움 .8배, 어려움 1.2배.
+// 해와 달은 둘을 합친 값(share .5씩), 폭풍눈은 포탑을 뺀 본체 값이다. 3분 출격과 오늘의 출격, 9장부터는 받은 값을 그대로 쓴다.
+const PART1_BOSS=[0,1500,1600,1700,1800,1900,2000,2100,2200]
+const part1Hp=(hp,share=1)=>attack||stage>8?hp:Math.round(PART1_BOSS[stage]*share*[.8,1,1.2][difficulty])
+// 062: 34장부터 57장까지의 보스는 일반에서 2,500을 밑돌지 않고, 그 바닥도 한 장에 10씩 오른다. 58장부터는 이전 값이다.
+const act4Floor=()=>stage<58?(2500+10*(stage-34))*[.8,1,1.2][difficulty]:0
 function bossPace(n=stage){
  if(attack)return SAME
  if(isAct2()){                                  // 회수 작전
@@ -2407,13 +2413,14 @@ function bossPace(n=stage){
   return shipEase(1.6+.4*k,(i?1.15:1.35)+.1*k)  // 검은그물은 탄이 적어서 조금 더 빠르게
  }
  if(isAct3())return FINAL_PACE[clamp(n-30,0,3)]
- if(!isAct4())return {hp:PART1_HP[n]||1,fire:1}
+ if(!isAct4())return {hp:n===8?1.1:1,fire:1} // 1.1은 폭풍눈의 포탑. 본체는 part1Hp가 정한다
  const loop=n>85?(n-86)%5:-1
  if(n===64||loop===2)return {hp:difficulty===2?.55:.75,fire:1} // 민들레. 어려움에서는 씨앗이 쌓여 10분을 넘기던 것을 줄인다
- if(n===74||loop===3)return {hp:.75,fire:1}     // 달무리. 처음 만나는 59장과 69장은 둘 다 그대로
+ if(n===74||loop===3)return {hp:.67,fire:1}     // 달무리. 처음 만나는 59장과 69장은 둘 다 그대로. 061: 고리 틈으로만 맞아 너무 길어서 .75에서 내렸다. 062: 2,500은 넘게 둔다
  if(n>83||(n-35)%5===4)return SAME              // 다른 주 보스
  const k=clamp((n-35)/48,0,1)
- return shipEase(1.5+1.1*k,1+.3*k)              // 함선, 협공, 메아리: 뒤로 갈수록 세진다
+ const early=1+.3*clamp((58-n)/23,0,1)          // 061: 최종장 바로 뒤가 너무 빨리 끝나서 34·35장은 1.3배, 58장부터는 그대로
+ return shipEase((1.5+1.1*k)*early,1+.3*k)      // 함선, 협공, 메아리: 뒤로 갈수록 세진다
 }
 
 </script>
@@ -2608,6 +2615,8 @@ function skill(ult){
  fx.events.sort((a,b)=>a.time-b.time)
  red=[];shake=.12
 }
+// 062: 58장부터 필살기가 보스에게 주는 피해. 보통 폭탄(48)의 두 배(96)에서 세 배(144)로 올린다
+const ultPower=()=>isAct4()&&stage>=58?1.5:1
 function skillEvent(fx,a){
  const target=a.target?enemies.find(e=>e.uid===a.target&&onField(e)):null
  if(a.target&&!target)return
@@ -2673,13 +2682,13 @@ function skillEvent(fx,a){
    red=[];fx.peak=a.time
    if(P.id==='ox'){
     shake=.36;noise(.6,.38,220);tone(106,.65,.21,28)
-    area(200,96)
+    area(200,96*ultPower())
     if(inFlight())buzz('ox',4)
    }else{
     if(P.id==='hawk'){noise(.19,.16,350);tone(158,.22,.064,38)}
     if(P.id==='swallow'){noise(.15,.15,3500);tone(820,.13,.046,1730,'triangle')}
     if(P.id==='owl')tone(1420-330*a.time,.32,.07,1020-280*a.time)
-    area(70,12)
+    area(70,12*ultPower())
    }
    break
   case 'finish':
@@ -3298,6 +3307,38 @@ function formationFinish(t,group){
   }
  }
  c.restore()
+}
+
+// 060: 무한 모드 보스의 격파 폭발. 1~33장이 쓰는 연쇄 폭발(wreckPrelude, wreckBlast)을 정리 비행 위에서 빠르게 돌린다.
+// effects에 넣으므로 저장과 이어 하기도 그대로 된다. whole이 거짓이면 큰 폭발만 나온다.
+const DOWN_RATE=1.25
+function bossDown(e,x,y,{whole=true,size=1}={}){
+ const h=e.h||e.w,hitX=x??e.x,hitY=y??e.y,start=whole?0:.93,len=(1.93-start)/DOWN_RATE
+ const hull=whole?{...e,flagship:e.type!=='carrier'&&e.type!=='battleship',down:true,hp:1,flash:0,act:null,arrived:true,retreating:false,guns:[],zones:[],lines:[],open:0,echoState:'idle'}:null
+ effects.push({k:'bossDown',x:e.x,y:e.y,w:e.w,h,life:len,max:len,vx:0,vy:0,angle:0,start,size,hull,hitX,hitY,
+  cx:clamp(e.x*.78+hitX*.22,70,410),cy:clamp(e.y*.78+hitY*.22,104,H-115)})
+}
+const downTime=f=>f.start+(f.max-f.life)*DOWN_RATE
+function bossDownStep(f,dt){ // f.life를 줄인 뒤에 부른다
+ const t=downTime(f),prev=t-dt*DOWN_RATE,crossed=s=>prev<s-1e-8&&t>=s-1e-8,k=f.size
+ for(const [i,at] of [.18,.43,.71].entries())if(crossed(at)){
+  noise(.13,.17,1700-i*510);tone(284-i*61,.135,.085,66,'triangle');shake=Math.max(shake,.11+i*.022)
+ }
+ if(crossed(.95)){
+  buzz('whale',6);shake=Math.max(shake,.62*k)
+  noise(.24,.35*k,1480);tone(225,.58,.19*k,56,'triangle');tone(109,.84,.16*k,38);noise(.76,.32*k,260)
+ }
+ if(crossed(1.31))noise(.47,.082*k,950)
+}
+function drawBossDown(){
+ for(const f of effects)if(f.k==='bossDown'){
+  const t=downTime(f),w={...f,mark:null}
+  c.save()
+  if(f.size!==1){c.translate(f.cx,f.cy);c.scale(f.size,f.size);c.translate(-f.cx,-f.cy)}
+  if(f.hull&&t<1.25)wreckPrelude(w,t)
+  if(t>=.95&&t<1.93)wreckBlast(w,t-.95)
+  c.restore()
+ }
 }
 
 </script>
@@ -4061,6 +4102,7 @@ function fieldArt(){
  c.save()
  const ending=mode==='victory'||mode==='radio'
  if(mode==='victory')drawWreck()
+ drawBossDown()
  if(emergency&&mode==='boss')emergencySky()
  if(stage===1&&ending&&!personal())driftingDebris()
  c.save();blastShake()
@@ -4162,6 +4204,7 @@ function fieldArt(){
  let particles=0
  for(const f of effects){
   if(lightEffects&&(f.k==='spark'||f.k==='shard')&&++particles>10)continue
+  if(f.k==='bossDown')continue // 기체와 아이템을 가리지 않게 먼저 그렸다
   const a=f.life/f.max
   if(f.k==='arc')arcLine(p.x,p.y-20,f.x,f.y)
   else if(f.k==='bolt')arcLine(f.x+f.angle,0,f.x,f.y)
@@ -4199,6 +4242,7 @@ function fieldArt(){
   dot(p.x,p.y,P.hit+2,'#09375b');dot(p.x,p.y,P.hit+.3,'#5afaff');dot(p.x,p.y,1.7,'white')
  }
  drawFlankWarn()
+ drawWingWarn()
  if(approach)drawWarning()
  if(!guard84)topHud()
  if(downed()||mode==='cutin')return
@@ -4344,7 +4388,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v059</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v062</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -5646,7 +5690,7 @@ function nightWave(){
 const TWIN_HP=454
 function enterTwins(){
  approach=null;mode='boss';red=[];delayed=[]
- const hp=stage>8?stageHP(TWIN_HP):Math.round(TWIN_HP*D.life*bossLife()*bossPace().hp)
+ const hp=stage>8?stageHP(TWIN_HP):part1Hp(Math.round(TWIN_HP*D.life*bossLife()*bossPace().hp),.5)
  enemies=['sun','moon'].map((art,i)=>({
   uid:++nextId,type:'twin',art,x:i?90:390,y:i?-120:-80,w:116,r:50,hp,max:hp,
   age:0,flash:0,theta:i*pi,arrival:1.5+i*.31,cd:(1.5+i*.8)*D.gap,
@@ -5755,7 +5799,7 @@ function turretPose(b,i){
  return {x:b.x+(u-.5)*b.w,y:b.y+(v-.5)*b.h,w:.16*b.w}
 }
 function enterFlagship(){
- const s=currentStage(),hp=stageHP(s.hp)
+ const s=currentStage(),hp=part1Hp(stageHP(s.hp))
  mode='boss';approach=null;delayed=[];red=[]
  boss={type:s.id,flagship:true,uid:++nextId,hp,max:hp,w:s.width,h:s.width*s.ratio,r:s.width*.4,
   x:240,y:-120,age:0,mt:0,flash:0,arrived:false,late:false,cd:encounter()===3?2.4:encounter()===5?2:1.6,
@@ -9979,7 +10023,7 @@ function enterAct4Boss(){
  if(spec.kind==='duo'){enterDuo();return}
  if(spec.kind==='echo_relay'){enterEchoRelay();return}
  if(spec.kind==='carrier'||spec.kind==='battleship'){
-  const hp=Math.round(stageHP(spec.hp)*act4BossHpMul())
+  const hp=Math.round(Math.max(act4Floor(),stageHP(spec.hp))*act4BossHpMul())
   boss={
    type:spec.id,flagship:true,uid:++nextId,hp,max:hp,w:spec.width,h:spec.width*spec.ratio,r:spec.width*.4,
    x:240,y:-120,age:0,mt:0,flash:0,arrived:false,late:false,cd:1.2,zones:[],guns:[],lines:[],cycle:0
@@ -9987,7 +10031,7 @@ function enterAct4Boss(){
   enemies=[boss]
   return
  }
- const hp=Math.round(stageHP(spec.hp||1100)*act4BossHpMul())
+ const hp=Math.round(Math.max(act4Floor(),stageHP(spec.hp||1100))*act4BossHpMul())
  boss={
   type:spec.id,flagship:true,act4Boss:true,firstMeet:!!spec.firstMeet,isLoop:!!spec.isLoop,
   uid:++nextId,hp,max:hp,w:spec.width||240,h:(spec.width||240)*(spec.ratio||1),r:(spec.width||240)*.36,
@@ -10328,7 +10372,7 @@ function haloDamage(e,n,x,y){
 function startHalo74Escape(e){
  e.escaping=true;e.escapeAge=0;e.coreY=e.y;e.hp=1
  red=[];delayed=[];act4Radio=[]
- effect('burst',e.x,e.y,220,.6);noise(.4,.2,280);shake=.35
+ bossDown(e,e.x,e.y,{whole:false})
  toast('달무리 요새 격파! …코어가 도주한다!',2.2)
 }
 
@@ -10475,7 +10519,7 @@ function flyHaloCore(b,dt,fr){
  if(b.breaking){
   b.breakAge+=dt
   if(b.breakAge>=.95){
-   effect('burst',b.x,b.y,260,.7);noise(.5,.24,220);shake=.45
+   bossDown(b,b.x,b.y,{whole:false})
    unlockEndlessCraft('e_halo')
    finishEndlessStage('STAGE 85 CLEAR · 달무리 코어 격파',false)
   }
@@ -10528,8 +10572,8 @@ function startHaloCoreBreak(b){
 // ---- Stage 37 / 42 / ... Duo Fleet (Owner-Separated Carrier 180 @ x=124 + Battleship 164 @ x=356, 55% HP each) ----
 function enterDuo(){
  const cSpec=ships[0],bSpec=ships[1]
- const cHp=Math.round(stageHP(cSpec.hp)*0.55*act4BossHpMul())
- const bHp=Math.round(stageHP(bSpec.hp)*0.55*act4BossHpMul())
+ const c0=stageHP(cSpec.hp)*.55,b0=stageHP(bSpec.hp)*.55,up=Math.max(1,act4Floor()/(c0+b0)) // 062: 두 배를 합쳐서 바닥을 맞춘다
+ const cHp=Math.round(c0*up*act4BossHpMul()),bHp=Math.round(b0*up*act4BossHpMul())
  const left={
   type:'carrier',flagship:true,duoBoss:true,duoSide:-1,uid:++nextId,hp:cHp,max:cHp,
   w:180,h:180*cSpec.ratio,r:180*.4,x:124,y:-120,age:0,mt:0,flash:0,arrived:false,late:false,
@@ -10557,7 +10601,8 @@ function cutDuoLine(e){
 
 function destroyDuoPart(e,x,y,bySkill){
  e.hp=0;addScore(3200)
- effect('burst',e.x,e.y,e.w*1.1,.52);noise(.38,.18,360)
+ if(enemies.some(o=>o.duoBoss&&alive(o)))bossDown(e,x,y,{whole:false,size:.62}) // 남은 배와 싸우는 중이라 작게
+ else bossDown(e,x,y)
  // Release any claws owned by this carrier
  if(e.type==='carrier'&&e.lines){
   for(const l of e.lines){l.cut=true;for(const o of endpoints(l))if(o)o.loose=true}
@@ -10578,7 +10623,7 @@ function destroyDuoPart(e,x,y,bySkill){
 // ---- Stage 38 / 43 / ... Echo Relay (212px). Its flight and attacks are in endlessShips.js ----
 function enterEchoRelay(){
  const spec=endlessStage(stage)
- const hp=Math.round(stageHP(spec.hp)*act4BossHpMul())
+ const hp=Math.round(Math.max(act4Floor(),stageHP(spec.hp))*act4BossHpMul())
  boss={
   type:'echo_relay',flagship:true,act4Boss:true,uid:++nextId,hp,max:hp,
   w:212,h:212*(451/800),r:82,x:240,y:-120,age:0,mt:0,flash:0,arrived:false,late:false,
@@ -10694,7 +10739,7 @@ function destroyAct4Boss(e,x,y,bySkill){
   e.hp=0;if(e.inks)e.inks=[]
   clearSpiderThreads(e)
   addScore(endlessStage(stage).points||5000)
-  effect('burst',e.x,e.y,e.w*1.1,.52);noise(.38,.18,360)
+  bossDown(e,x,y)
   if(!e.isLoop&&!e.firstMeet){
    const bInfo=endlessBossById(e.type)
    if(bInfo&&bInfo.craft&&bInfo.craft!=='e_halo'&&bInfo.craft!=='e_truman'){
@@ -11016,7 +11061,7 @@ function drawEchoAim(e){
 }
 function drawAct4Boss(e){
  if(e.type==='echo_relay'){
-  const k=e.echoState==='record'||e.echoState==='waitRepeat'?'act4_echo_active':e.late?'act4_echo_rage':'act4_echo_base'
+  const k=e.down?'act4_echo_wreck':e.echoState==='record'||e.echoState==='waitRepeat'?'act4_echo_active':e.late?'act4_echo_rage':'act4_echo_base'
   imageAt(k,e.x,e.y,e.w,e.h)
   if(e.flash>0){c.save();c.globalCompositeOperation='lighter';imageAt(k,e.x,e.y,e.w,e.h,.3);c.restore()}
   if(e.act==='echo'&&e.echoState==='record'){
@@ -11784,6 +11829,46 @@ function drawFlankWarn(){
   for(const d of [0,14])poly([[x+s*d,y-13],[x+s*(d+13),y],[x+s*d,y+13]],'#ff6a78')
  }
  c.restore()
+}
+
+// 061: 모든 장의 편대 열에 넷은 위가 아니라 화면 위쪽 1/3의 옆에서 들어온다. 수와 체력과 점수는 그대로이고 들어오는 길만 바뀐다.
+// 자기 자리(base)에 가까운 옆에서 들어와 그 자리에 닿으면, 그때부터 원래대로 난다.
+const SIDE_SHARE=.4,SIDE_SPEED=300
+function sideEntry(from){
+ const list=enemies.slice(from).filter(e=>['scout','diver','gun'].includes(e.type)&&!e.act4Foe&&alive(e))
+ if(!list.length||stage===1&&elapsed<8||Math.random()>=SIDE_SHARE)return
+ const lane=rand(150,H/3),n={'-1':0,1:0}
+ for(const e of list){
+  const s=e.base<240?-1:1,i=n[s]++
+  // 돌격기는 겨누기 시작하는 높이, 포격기는 머무는 높이보다 먼저 들어오지 않게 맞춘다
+  const y=e.type==='gun'?Math.min(lane,176):e.type==='diver'?clamp(lane+i*34,154,H/3):lane
+  const from=240+s*(410+i*(e.type==='scout'?49:90)),to=e.type==='scout'?clamp(e.base,70,410):clamp(e.base,46,434)
+  Object.assign(e,{x:from,y,wing:{from,to,s,t:0,T:2*Math.abs(to-from)/SIDE_SPEED,fall:e.type==='scout'}})
+ }
+}
+function flyWing(e,dt){
+ const w=e.wing;w.t+=dt
+ const u=Math.min(1,w.t/w.T)
+ e.x=w.to+(w.from-w.to)*(1-u)**2
+ if(w.fall)e.y+=dt*(e.vy||148)*u*u*u
+ if(u<1)return
+ delete e.wing;delete e.path;delete e.cross
+ Object.assign(e,{x:w.to,base:w.to,age:0,phase:0})
+ if(e.wave4&&e.type!=='scout')e.ty=e.y
+}
+// 화면에 들어오기 전까지 들어올 옆 가장자리에 작은 화살표를 보인다
+function drawWingWarn(){
+ if(mode!=='wave')return
+ const seen={}
+ for(const e of enemies){
+  const w=e.wing
+  if(!w||!alive(e)||e.x>-20&&e.x<500||seen[w.s+'|'+e.y])continue
+  seen[w.s+'|'+e.y]=1
+  const x=240+w.s*232
+  c.save();c.globalAlpha=reduced?.9:.65+.3*Math.sin(clock*18)
+  poly([[x,e.y-11],[x-w.s*12,e.y],[x,e.y+11]],'#ffb35a')
+  c.restore()
+ }
 }
 
 </script>
