@@ -276,7 +276,7 @@ body.depths:before{background:#070e1d;filter:none}
 .v-card{text-align:left;padding:14px 18px!important}.v-card b{display:block;font-size:19px}.v-card small{font-weight:500;font-size:13px;color:#cbd7f2}
 .v-tabs{display:flex;gap:6px;margin:0 0 8px}.modal .v-tabs button{margin:0;padding:6px 2px;font-size:15px}
 .v-row{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 10px;margin:6px 0;min-height:58px;border:1px solid #64789a;border-radius:10px;background:#0d182b}
-.v-row.auto{border-color:#ffc05c;background:#3a2a26}.v-row.empty{opacity:.62;min-height:46px}
+.v-row.auto{border-color:#ffc05c;background:#3a2a26}.v-row.empty{opacity:.62;min-height:46px}.v-row.empty:has(button){opacity:1}
 .v-row>div{flex:1;min-width:0;line-height:1.3}.v-row b{color:#ffd392;font-size:15px}.v-row em{font-style:normal;font-size:14px;margin-left:7px}
 .v-row small{display:block;font-size:12px;color:#cbd7f2;margin-top:2px;overflow-wrap:anywhere}
 .v-row>span{display:flex;flex-direction:column;gap:4px;flex:none}
@@ -409,7 +409,7 @@ body.depths:before{background:#070e1d;filter:none}
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="구름바다 요격전 비행 화면"></canvas>
- <div id="panel"><div class="loading"><b>구름바다 요격전</b><div class="loadbar"><i></i></div><span>v068 · 구름바다를 펼치는 중…</span></div></div>
+ <div id="panel"><div class="loading"><b>구름바다 요격전</b><div class="loadbar"><i></i></div><span>v069 · 구름바다를 펼치는 중…</span></div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -421,12 +421,12 @@ body.depths:before{background:#070e1d;filter:none}
 <div id="tip" role="status" hidden></div>
 <script>
 // 059: 내려받은 만큼 막대를 채운다. 전체 크기는 build.cjs가 적는다. 0이면 막대 없이 기다린다
-{const total=12849504,box=document.querySelector('.loading'),bar=box.querySelector('i'),text=box.querySelector('span')
+{const total=12850095,box=document.querySelector('.loading'),bar=box.querySelector('i'),text=box.querySelector('span')
  const step=()=>{
   if(!box.isConnected)return
   let n=0;for(const s of document.scripts)for(let t=s.firstChild;t;t=t.nextSibling)n+=t.length
   const k=Math.min(99,Math.floor(n/total*100))
-  bar.style.width=k+'%';text.textContent='v068 · 구름바다를 펼치는 중 '+k+'%';setTimeout(step,100)
+  bar.style.width=k+'%';text.textContent='v069 · 구름바다를 펼치는 중 '+k+'%';setTimeout(step,100)
  }
  if(total)step()
 }
@@ -4411,7 +4411,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v068</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v069</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -4711,10 +4711,10 @@ function drawFoeTip(l){
 // 저장값은 모두 지금처럼 'cloudS1.' 뒤에 붙는다. 옛 값은 읽기만 하고 지우지 않는다.
 //   flight.<조종사>, checkpoint.<조종사>   1부 자동 저장 (싸우던 자리, 장의 시작)
 //   recovery.<조종사>.auto, final.<조종사>.auto, debris.run.auto(34~85장), endless.run.auto(86장부터)   자동 저장
-//   slot.story.0~4, slot.endless.0~4      수동 칸 {part,id,savedAt,data}
+//   slot.story.0~9, slot.endless.0~9      수동 칸 {part,id,savedAt,data}
 //   hist                                  기록 창고 {attack,story,endless} 다섯 줄씩
 //   moved.041                             옛 저장을 옮겼다는 표시
-const SLOT_N=5,HIST_N=5
+const SLOT_N=10,HIST_N=5
 const newRun=()=>'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36)
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 const stamp=n=>{if(!n)return'';const t=new Date(n);return t.getMonth()+1+'월 '+t.getDate()+'일 '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')}
@@ -4838,7 +4838,7 @@ function moveOld(){
  // 1부의 자동 저장 하나를 그 조종사의 칸으로
  const cp=parseFlight(read('checkpoint'),true),fl=parseFlight(read('flight'))
  if(cp&&!autoRun(1,cp.id))put['checkpoint.'+cp.id]=read('checkpoint')
- // 옛 수동 저장은 빈 수동 칸으로. 멀리 간 것부터 다섯 개
+ // 옛 수동 저장은 빈 수동 칸으로. 멀리 간 것부터 빈 칸만큼
  const old=[]
  if(fl)old.push({part:1,id:fl.id,data:fl})
  for(const q of PLANES){
@@ -4898,30 +4898,35 @@ function replaceAll(data){
 
 /* ---------- 화면 ---------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';') // 가져온 코드의 글
-const vault={tab:'story',hist:'story',copy:-1,arm:'',more:false,msg:'',code:'',paste:'',armed:'',ready:null} // copy: 복사할 자동 저장의 번호, armed: 한 번 확인한 코드
+const vault={tab:'story',hist:'story',copy:-1,arm:'',more:false,slotMore:false,msg:'',code:'',paste:'',armed:'',ready:null} // more, slotMore: 자동 저장과 수동 칸을 펼쳤는지, copy: 복사할 자동 저장의 번호, armed: 한 번 확인한 코드
 const VAULT=['records','slots','hist','pauseSlots','guardNew','guardLoad','backup']
 const tabs=(list,now,act)=>'<nav class="v-tabs">'+list.map(([id,name])=>button(act+id,name,'','aria-pressed="'+(id===now)+'"')).join('')+'</nav>'
 const vrow=(cls,title,tail,sub,btns,rank)=>'<div class="v-row '+cls+'">'+(rank?'<i>'+rank+'</i>':'')+'<div><b>'+title+'</b><em>'+tail+'</em>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+(btns?'<span>'+btns+'</span>':'')+'</div>'
 const subOf=r=>whoOf(r)+' · '+levels[r.data.d].name+' · '+fmt(Math.floor(r.data.score))+'점'
+// 접으면 가장 최근에 저장한 칸만 보인다. 저장할 칸을 고를 때는 첫 빈 칸도 보인다
 function slotRows(which,put){
- return Array.from({length:SLOT_N},(_,i)=>{
-  const r=slotRun(which,i),sure=vault.arm===(put?'put':'del')+i
+ const all=Array.from({length:SLOT_N},(_,i)=>slotRun(which,i)),full=all.flatMap((r,i)=>r?[i]:[])
+ const last=full.length?full.reduce((a,b)=>all[b].savedAt>all[a].savedAt?b:a):-1,free=all.indexOf(null)
+ const seen=i=>vault.slotMore||i===last||i===free&&(put||last<0)
+ return all.map((r,i)=>{
+  if(!seen(i))return ''
+  const sure=vault.arm===(put?'put':'del')+i
   const btns=put?button('vput'+i,sure?'덮어쓰기':r?'바꾸기':'여기에 저장',sure?'warn':'')
    :r?button('vload'+i,'불러오기')+button('vdel'+i,sure?'정말 지우기':'지우기',sure?'warn':''):''
   return vrow(r?'':'empty','수동 '+(i+1),r?whereOf(r):'빈 칸',r?subOf(r)+(r.savedAt?' · '+stamp(r.savedAt):''):'',btns)
- }).join('')
+ }).join('')+button('vslotmore',vault.slotMore?'수동 칸 접기':'수동 칸 '+SLOT_N+'개 모두 보기 · '+full.length+'개 저장됨','v-more')
 }
 function vaultPopup(){
  const v=vault
  if(overlay==='records')return '<h2>저장 창</h2>'+
-  button('vslots','<b>저장</b><small>스토리 · 무한마다 자동 저장과 수동 저장 5칸</small>','v-card')+
+  button('vslots','<b>저장</b><small>스토리 · 무한마다 자동 저장과 수동 저장 '+SLOT_N+'칸</small>','v-card')+
   button('vhist','<b>기록 창고</b><small>판이 끝날 때마다 점수 순으로 5개씩 남아요</small>','v-card')
  if(overlay==='slots'){
   const list=autoRuns(v.tab),shown=v.more?list:list.slice(0,1),put=v.copy>=0
   const auto=shown.map((r,i)=>vrow('auto','자동 저장',whereOf(r),subOf(r)+(r.savedAt?' · '+stamp(r.savedAt):''),button('vauto'+i,'이어하기')+button('vcopy'+i,v.copy===i?'취소':'칸에 복사'))).join('')||vrow('auto empty','자동 저장','빈 칸','','')
   return '<h2>저장</h2>'+tabs([['story','스토리'],['endless','무한']],v.tab,'vtab_')+auto+
-   (list.length>1?button('vmore',v.more?'접기':'다른 자동 저장 '+(list.length-1)+'개','v-more'):'')+slotRows(v.tab,put)+
-   '<p class="v-note">'+(v.arm.startsWith('del')?'한 번 더 누르면 이 칸이 지워져요.':put?(v.arm?'이미 찬 칸이에요. 한 번 더 누르면 바뀌어요.':'자동 저장을 옮길 칸을 골라요.'):v.msg||'게임 중 일시정지 → 저장하기로도 칸에 저장할 수 있어요.')+'</p>'
+   (list.length>1?button('vmore',v.more?'자동 저장 접기':'다른 자동 저장 '+(list.length-1)+'개','v-more'):'')+
+   '<p class="v-note">'+(v.arm.startsWith('del')?'한 번 더 누르면 이 칸이 지워져요.':put?(v.arm?'이미 찬 칸이에요. 한 번 더 누르면 바뀌어요.':'자동 저장을 옮길 칸을 골라요.'):v.msg||'게임 중 일시정지 → 저장하기로도 칸에 저장할 수 있어요.')+'</p>'+slotRows(v.tab,put)
  }
  if(overlay==='hist'){
   const list=histBook()[v.hist]
@@ -4953,30 +4958,31 @@ function vaultRefresh(){
 }
 function vaultAction(name){
  if(!/^v[a-z]/.test(name)||/^vibe/.test(name))return false
- const v=vault,n=+name.at(-1),keep=v.arm;v.msg='';v.arm=''
+ const v=vault,n=+(/\d+$/.exec(name)?.[0]??-1),keep=v.arm;v.msg='';v.arm=''
  if(el('v-paste'))v.paste=el('v-paste').value
- if(name==='vslots'||name==='vhist'){overlay=name.slice(1);v.copy=-1;v.more=false}
- else if(name.startsWith('vtab_')){v.tab=name.slice(5);v.copy=-1;v.more=false}
+ if(name==='vslots'||name==='vhist'){overlay=name.slice(1);v.copy=-1;v.more=v.slotMore=false}
+ else if(name.startsWith('vtab_')){v.tab=name.slice(5);v.copy=-1;v.more=v.slotMore=false}
  else if(name.startsWith('vrec_'))v.hist=name.slice(5)
  else if(name==='vmore'){v.more=!v.more;v.copy=-1}
- else if(/^vauto\d$/.test(name)){const r=autoRuns(v.tab)[n];if(r){playRun(r);return true}}
- else if(/^vcopy\d$/.test(name))v.copy=v.copy===n?-1:n
- else if(/^vput\d$/.test(name)){
+ else if(name==='vslotmore')v.slotMore=!v.slotMore
+ else if(/^vauto\d+$/.test(name)){const r=autoRuns(v.tab)[n];if(r){playRun(r);return true}}
+ else if(/^vcopy\d+$/.test(name))v.copy=v.copy===n?-1:n
+ else if(/^vput\d+$/.test(name)){
   const which=paused?whichNow():v.tab
   if(slotRun(which,n)&&keep!=='put'+n)v.arm='put'+n
   else{
    let r=null
    if(paused){if(autoSave()!==false){const d=autoRun(partNow(),pilotNow());r=d&&{part:partNow(),id:pilotNow(),data:d,savedAt:Date.now()}}}
    else r=autoRuns(v.tab)[v.copy]
-   v.msg=r&&putSlot(which,n,{...r,savedAt:Date.now()})?'수동 '+(n+1)+'에 저장했어요.':'저장하지 못했어요. 이전 칸은 그대로예요.';v.copy=-1
+   v.msg=r&&putSlot(which,n,{...r,savedAt:Date.now()})?'수동 '+(n+1)+'번 칸에 저장했어요.':'저장하지 못했어요. 이전 칸은 그대로예요.';v.copy=-1
   }
  }
- else if(/^vdel\d$/.test(name)){if(keep==='del'+n){clearSlot(v.tab,n);v.msg='수동 '+(n+1)+'을 지웠어요.'}else v.arm='del'+n}
- else if(/^vload\d$/.test(name)){v.ready=slotRun(v.tab,n);if(v.ready){if(autoRun(v.ready.part,v.ready.id))overlay='guardLoad';else{playRun(v.ready,true);return true}}}
+ else if(/^vdel\d+$/.test(name)){if(keep==='del'+n){clearSlot(v.tab,n);v.msg='수동 '+(n+1)+'번 칸을 지웠어요.'}else v.arm='del'+n}
+ else if(/^vload\d+$/.test(name)){v.ready=slotRun(v.tab,n);if(v.ready){if(autoRun(v.ready.part,v.ready.id))overlay='guardLoad';else{playRun(v.ready,true);return true}}}
  else if(name==='vloadYes'){playRun(v.ready,true);return true}
  else if(name==='vresume'){playRun(v.ready);return true}
  else if(name==='vfresh'){sortie(chosen,v.ready.next);return true}
- else if(name==='vsave'){if(paused)overlay='pauseSlots'}
+ else if(name==='vsave'){if(paused){overlay='pauseSlots';v.slotMore=false}}
  else if(name==='vbackup'){overlay='backup';v.code=v.paste=''}
  else if(name==='vexport'){exportCode().then(c=>{if(overlay!=='backup')return;v.code=c;vaultRefresh()});return true}
  else if(name==='vcopycode'){const box=el('v-code');box.select();const ok=()=>{v.msg='복사했어요. '+Math.ceil(v.code.length/1000)+'천 자예요. 메신저에서 잘리면 파일로 옮겨 주세요.';vaultRefresh()};(navigator.clipboard?.writeText(v.code)||Promise.reject()).then(ok,()=>{if(document.execCommand('copy'))ok();else{v.msg='복사하지 못했어요. 파일로 받아 주세요.';vaultRefresh()}});return true}
