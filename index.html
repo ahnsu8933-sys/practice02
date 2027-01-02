@@ -224,6 +224,7 @@ body.depths:before{background:#070e1d;filter:none}
 
 /* 3부 최종장 */
 .final-bay #hero{height:31%}
+.final-bay>header h1{letter-spacing:0;transform:scale(.88)} /* 068: 길어진 제목이 첫 화면 단추에 닿지 않게 */
 .final-bay .refit-card{padding:10px 14px;gap:6px;justify-content:center}
 .final-bay .order-sit{margin:0;font-size:clamp(12px,1.8cqh,14px);line-height:1.45;color:#f3e7cf}
 .final-bay .order-mis{margin:2px 0;padding-left:18px;font-size:clamp(12px,1.75cqh,14px);color:#ffe4a8;line-height:1.4}
@@ -401,12 +402,14 @@ body.depths:before{background:#070e1d;filter:none}
 .loading b{display:block;font-size:22px;color:#ffe1a4}
 .loadbar{width:240px;height:8px;margin:14px auto 10px;border-radius:4px;background:#0b1326;box-shadow:0 0 0 1px #ebbb6f66;overflow:hidden}
 .loadbar i{display:block;width:0;height:100%;background:linear-gradient(#ffe1a4,#ffb24c);transition:width .12s linear}
+.setup nav button{white-space:nowrap}@media(max-width:389px),(max-height:660px){.setup nav button{font-size:13px;letter-spacing:-.05em}} /* 068: 360~384폭과 눕힌 화면에서도 탭은 한 줄 */
+@media(max-width:350px){.setup nav button{font-size:12px;letter-spacing:-.06em;white-space:nowrap}} /* 068: 잔해 소탕 작전 */
 </style>
 </head>
 <body>
 <main id="game" aria-label="구름바다 요격전 리마스터">
  <canvas id="field" aria-label="구름바다 요격전 비행 화면"></canvas>
- <div id="panel"><div class="loading"><b>구름바다 요격전</b><div class="loadbar"><i></i></div><span>v067 · 구름바다를 펼치는 중…</span></div></div>
+ <div id="panel"><div class="loading"><b>구름바다 요격전</b><div class="loadbar"><i></i></div><span>v068 · 구름바다를 펼치는 중…</span></div></div>
  <div id="controls" hidden>
   <button id="pause" aria-label="일시정지"></button>
   <button id="ult" aria-label="뇌전 그물"></button>
@@ -418,12 +421,12 @@ body.depths:before{background:#070e1d;filter:none}
 <div id="tip" role="status" hidden></div>
 <script>
 // 059: 내려받은 만큼 막대를 채운다. 전체 크기는 build.cjs가 적는다. 0이면 막대 없이 기다린다
-{const total=12845133,box=document.querySelector('.loading'),bar=box.querySelector('i'),text=box.querySelector('span')
+{const total=12849504,box=document.querySelector('.loading'),bar=box.querySelector('i'),text=box.querySelector('span')
  const step=()=>{
   if(!box.isConnected)return
   let n=0;for(const s of document.scripts)for(let t=s.firstChild;t;t=t.nextSibling)n+=t.length
   const k=Math.min(99,Math.floor(n/total*100))
-  bar.style.width=k+'%';text.textContent='v067 · 구름바다를 펼치는 중 '+k+'%';setTimeout(step,100)
+  bar.style.width=k+'%';text.textContent='v068 · 구름바다를 펼치는 중 '+k+'%';setTimeout(step,100)
  }
  if(total)step()
 }
@@ -1247,7 +1250,7 @@ function chapterEnding(n,pl){
  for(const line of d.trace)lines.push({who:'관제탑',line})
  if(n===8){
   const ep=endings[id]
-  const at={end:'end1_'+id,kicker:'1부 · 귀환 보고'}
+  const at={end:'end1_'+id,kicker:'요격 작전 · 귀환 보고'}
   lines.push({who:'관제탑',line:returnCall,...at})
   for(const line of ep.report)lines.push({who:pl.pilot.name,line,...at})
   lines.push(endPage('end1_'+id))
@@ -1354,7 +1357,7 @@ function paintInstruments(){
 }
 function topHud(){
  paintInstruments()
- const diff=isAct4()?'4부 ×'+act4ScoreMul().toFixed(1):isAct3()?'최종장 '+(camp.chStage+1)+'/4':stage>8?camp.chapter+'/7 · '+(camp.chStage+1)+'/3':difficultyName();
+ const diff=isAct4()?(stage>85?'무한 ×':'소탕 ×')+act4ScoreMul().toFixed(1):isAct3()?'공장 '+(camp.chStage+1)+'/4':stage>8?camp.chapter+'/7 · '+(camp.chStage+1)+'/3':difficultyName();
  letter('STAGE  '+(attack?attackStage():stage),21,29,15,'#ffc976');if(!attack)letter(diff,164,29,14,'#ffda98','right',67);
  drawScore();
  letter('♥',197,27,16,'#8ffa9e');
@@ -4408,7 +4411,7 @@ function fetchImage(key){
 function waitScreen(text,buttons=''){
  waiting=true;keys.clear();drag=null;controls.hidden=notice.hidden=true
  ui.hidden=false
- ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v067</div><p>'+text+'</p>'+buttons+'</div>'
+ ui.innerHTML='<div class="modal"><div class="kicker">STAGE '+stage+' · v068</div><p>'+text+'</p>'+buttons+'</div>'
 }
 async function prepare(list,then,background=false){
  const token=generation
@@ -4499,11 +4502,11 @@ function titleMenu(){
  'M0 0L4 11 11 8 21 12 25 22 12 19 7 25 4 21 3 32 7 38 -7 38 -3 32 -4 21 -7 25 -12 19 -25 22 -21 12 -11 8 -4 11Z']
  const formation='<svg viewBox="0 0 250 120" class="formation" aria-hidden="true"><defs><linearGradient id="stream" x2="0" y2="1"><stop stop-color="#fff2d4" stop-opacity=".8"/><stop offset="1" stop-color="#fff2d4" stop-opacity="0"/></linearGradient></defs>'+
  [...silhouettes,silhouettes[0]].map((d,i)=>'<g transform="translate('+[83,125,167,41,209][i]+' '+[24,0,24,49,49][i]+') scale('+[.66,.95,.71,.55,.55][i]+')"><path fill="url(#stream)" d="M-6 24l4 0 0 62zM6 24l-4 0 0 62z"/><path fill="#fff1d5" d="'+d+'"/></g>').join('')+'</svg>'
- const cards=[['3분 출격','3분 동안 최고 점수에 도전해요.'],['스토리 모드','요격 작전 · 회수 작전 · 최종장'],['무한 모드','끝없이 이어지는 잔해 소탕 작전']]
+ const cards=[['3분 출격','3분 동안 최고 점수에 도전해요.'],['스토리 모드','요격 작전 · 회수 작전 · 잔해 소탕 작전'],['무한 모드','86장부터 끝없이 이어지는 싸움']]
  const item=(i,label,cls)=>button(menuItems[i],label,cls+(cursor===i?' selected':''),i===5?'aria-label="설정"':'')
  return '<section class="menu">'+item(5,iconSvg('settings'),'gear')+
  '<header>'+formation+'<h1>구름바다<br>요격전</h1><div class="ribbon">리마스터</div></header>'+
- cards.map(([title,desc],i)=>item(i,'<i>'+(i+1)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span>'+(i===0?(attackTop()?'<em class="p-best">최고<strong>'+fmt(attackTop())+'</strong></em>':''):i===2?(anyEndlessUnlocked()?'<em>해금</em>':'<em>'+iconSvg('lock')+' 잠금</em>'):''),'mode')).join('')+
+ cards.map(([title,desc],i)=>item(i,'<i>'+(i+1)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span>'+(i===0?(attackTop()?'<em class="p-best">최고<strong>'+fmt(attackTop())+'</strong></em>':''):i===2?(loopOpen()?'<em>해금</em>':'<em>'+iconSvg('lock')+' 잠금</em>'):''),'mode')).join('')+
  '<footer>'+item(3,iconSvg('gallery')+'<span><b>엔딩 갤러리</b><small>엔딩 · 무전</small></span>','tile')+
  item(4,iconSvg('records')+'<span><b>저장</b><small>이어하기 · 기록</small></span>'+(autoRuns('story').length||autoRuns('endless').length?'<i class="dot"></i>':''),'tile')+'</footer></section>'
 }
@@ -4515,7 +4518,7 @@ function setupMenu(){
  const stats=['속도','내구','화력'].map((s,i)=>'<span>'+s+'<i style="--n:'+q.stats[i]+'"></i></span>').join('')
  return '<section class="setup"><div class="setup-body">'+
  '<header>'+button(free?'short':'home','〈 뒤로')+'<div><small>'+(free?'3분 출격 · 자유 출격':'스토리 모드 · 돌아오지 않은 편대')+'</small><h2>출격 준비</h2></div>'+(free?'<span class="a-gap"></span>':button('order',iconSvg('order')+'지령서'))+'</header>'+
- (free?'<div class="a-lead">3분 동안 최고 점수에 도전해요</div>':'<nav>'+button('act1','<b>1</b> 요격 작전')+button('act2',(read('ending.'+q.id)==='1'?'<b>2</b>':iconSvg('lock'))+' 회수 작전')+button('act3',(hasAct3Unlock(q.id)?'<b>3</b>':iconSvg('lock'))+' 최종장')+'</nav>')+
+ (free?'<div class="a-lead">3분 동안 최고 점수에 도전해요</div>':'<nav>'+button('act1','<b>1</b> 요격 작전')+button('act2',(read('ending.'+q.id)==='1'?'<b>2</b>':iconSvg('lock'))+' 회수 작전')+button('act3',(anyEndlessUnlocked()?'<b>3</b>':iconSvg('lock'))+' 잔해 소탕 작전')+'</nav>')+
  '<div class="preview"><strong>'+(free?'이야기 없이 바로 전투':'01 구름고래　›　08 폭풍눈')+'</strong>'+picture(q.portrait,'portrait')+'<div class="dial">'+picture(q.id)+'</div></div>'+
  '<div class="choices">'+PLANES.map((pl,i)=>button('pl'+i,'<i>'+(i+1)+'</i>'+picture(pl.id)+'<b>'+pl.name+'</b><small>'+pl.pilot.name+(free?'':' · '+bond(pl)+'장')+'</small>','', 'aria-pressed="'+(pl===q)+'"')).join('')+'</div>'+
  '<article aria-live="polite"><h3>'+q.pilot.name+' <em>'+q.name+'</em>'+(free?'':'<small>인연 '+bond(q)+'장</small>')+'</h3><p>'+q.pilot.story+'</p><div class="equipment">무기 <b>'+q.weaponName+'</b>　│　폭탄 <b>'+q.bombName+'</b></div><div class="stats">'+stats+'</div></article>'+
@@ -4548,19 +4551,19 @@ function popup(){
    button('revive','이 자리에서 이어하기','primary')+button('retire','비행 종료')+'</section></div>'
  }
  if(overlay==='recovery')content=recoveryMenu()
- if(overlay==='final')content=finalMenu()
- if(overlay==='endless')content=endlessMenu()
+ if(overlay==='debris')content=debrisMenu()
+ if(overlay==='endless')content=loopMenu()
  if(overlay==='rule')content=ruleSelectPopup()
  if(overlay==='craftLiv')content=craftPopup()
- if(overlay==='replace')content='<h2>새 회수 작전을 시작할까요?</h2><p>이 조종사의 기존 2부 자동 저장이 교체돼요. 수동 칸은 그대로예요. 갤러리는 유지돼요.</p>'+button('replaceYes','새로 시작')
- if(overlay==='replaceFinal')content='<h2>새 3부 최종장을 시작할까요?</h2><p>이 조종사의 기존 3부 자동 저장이 교체돼요. 수동 칸은 그대로예요. 2부 기록과 갤러리는 유지돼요.</p>'+button('replaceFinalYes','새로 시작')
- if(overlay==='replaceEndless')content='<h2>새 잔해 소탕 작전을 시작할까요?</h2><p>기존 4부 자동 저장이 교체돼요. 수동 칸은 그대로예요. 해금된 4부 기체와 최고 기록은 유지돼요.</p>'+button('endlessReplaceYes','새로 시작')
+ if(overlay==='replace')content='<h2>새 회수 작전을 시작할까요?</h2><p>이 조종사의 회수 작전 자동 저장이 9장부터 다시 시작돼요. 수동 칸과 갤러리는 그대로예요.</p>'+button('replaceYes','새로 시작')
+ if(overlay==='replaceEndless')content='<h2>새 잔해 소탕 작전을 시작할까요?</h2><p>잔해 소탕 작전의 자동 저장이 34장부터 다시 시작돼요. 수동 칸, 회수한 기체, 최고 기록은 그대로예요.</p>'+button('endlessReplaceYes','새로 시작')
+ if(overlay==='replaceLoop')content='<h2>무한 모드를 새로 시작할까요?</h2><p>무한 모드의 자동 저장이 86장부터 다시 시작돼요. 수동 칸, 회수한 기체, 최고 기록은 그대로예요.</p>'+button('loopReplaceYes','새로 시작')
  if(overlay==='attackQuit')content='<h2>출격을 그만둘까요?</h2><p>이번 판 점수'+(attack.daily?'와 미션은':'는')+' 기록에 남지 않아요.</p>'+button('attackLeave','그만두기')
  if(overlay==='result'&&attack)content=attackResultPopup()
  else if(overlay==='result'&&isAct4())content=endlessResult()
  else if(overlay==='result'&&camp)content=recoveryResult()
- else if(overlay==='result')content='<div class="kicker">STAGE '+stage+' · '+P.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'1부 요격 작전 완료':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong>'+rankLine()+'<p>격추 '+kills+'대　·　비행 '+Math.floor(stageTime)+'초<br>이어하기 '+p.continues+'회　·　최고 기록　'+fmt(record(P,difficulty))+'</p>'+(mode==='clear'&&difficulty!==2?button('act2','회수 작전 계속','primary'):'')+button('retry','다시 도전')+button('setup','기체 변경')+button('home','첫 화면')
- return '<div class="shade"><section class="modal">'+content+(['pause','result','rule','guide'].includes(overlay)?'':button('back','돌아가기',['guardNew','guardLoad'].includes(overlay)?'':'primary'))+'</section></div>'
+ else if(overlay==='result')content='<div class="kicker">STAGE '+stage+' · '+P.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'요격 작전 완료':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong>'+rankLine()+'<p>격추 '+kills+'대　·　비행 '+Math.floor(stageTime)+'초<br>이어하기 '+p.continues+'회　·　최고 기록　'+fmt(record(P,difficulty))+'</p>'+(mode==='clear'&&difficulty!==2?button('act2','회수 작전 계속','primary'):'')+button('retry','다시 도전')+button('setup','기체 변경')+button('home','첫 화면')
+ return '<div class="shade"><section class="modal">'+content+(['pause','result','rule','guide'].includes(overlay)?'':button('back','돌아가기',['guardNew','guardLoad','recovery','debris','endless'].includes(overlay)?'':'primary'))+'</section></div>'
 }
 function cleanFlight(s){
  s.enemies=s.enemies.filter(alive)
@@ -4707,7 +4710,7 @@ function drawFoeTip(l){
 // 저장 칸, 기록 창고, 기록 옮기기.
 // 저장값은 모두 지금처럼 'cloudS1.' 뒤에 붙는다. 옛 값은 읽기만 하고 지우지 않는다.
 //   flight.<조종사>, checkpoint.<조종사>   1부 자동 저장 (싸우던 자리, 장의 시작)
-//   recovery.<조종사>.auto, final.<조종사>.auto, endless.run.auto   2·3·4부 자동 저장. 지금 그대로
+//   recovery.<조종사>.auto, final.<조종사>.auto, debris.run.auto(34~85장), endless.run.auto(86장부터)   자동 저장
 //   slot.story.0~4, slot.endless.0~4      수동 칸 {part,id,savedAt,data}
 //   hist                                  기록 창고 {attack,story,endless} 다섯 줄씩
 //   moved.041                             옛 저장을 옮겼다는 표시
@@ -4729,12 +4732,12 @@ function autoRun(part,id){
   const a=parseFlight(read('flight.'+id)),b=parseFlight(read('checkpoint.'+id),true)
   return a&&b?((a.savedAt||0)>=(b.savedAt||0)?a:b):a||b
  }
- return validRun(part,id,part===2?recoveryBook(id).auto:part===3?finalBook(id).auto:endlessRunBook().auto)
+ return validRun(part,id,part===2?recoveryBook(id).auto:part===3?finalBook(id).auto:endlessRunBook(id==='endless'||id!=='debris'&&stage>85).auto)
 }
 // 가장 최근 것이 맨 앞. 시각이 없는 옛 저장은 더 멀리 간 것이 앞이다
 function autoRuns(which){
- const all=which==='endless'?[[4,'']]:PLANES.flatMap(q=>[1,2,3].map(n=>[n,q.id]))
- return all.map(([part,id])=>{const data=autoRun(part,id);return data&&{part,id:id||data.orig,data,savedAt:data.savedAt||0}}).filter(Boolean)
+ const all=which==='endless'?[[4,'endless']]:[...PLANES.flatMap(q=>[1,2,3].map(n=>[n,q.id])),[4,'debris']]
+ return all.map(([part,id])=>{const data=autoRun(part,id);return data&&{part,id:part===4?data.orig:id,data,savedAt:data.savedAt||0}}).filter(Boolean)
   .sort((a,b)=>b.savedAt-a.savedAt||b.data.stage-a.data.stage)
 }
 function slotRun(which,i){
@@ -4748,15 +4751,16 @@ const clearSlot=(which,i)=>save('slot.'+which+'.'+i,'')
 const whoOf=r=>r.part===4?act4Plane(r.data.craft,r.data.orig).name:r.part===2&&r.data.craft?original(r.id).pilot.name+' · '+craftById(r.data.craft).name:original(r.id).pilot.name
 function whereOf(r){
  const s=r.data
- if(r.part===2&&s.phase!=='flight')return {intro:'회수 작전 시작',hangar:'격납고 '+(s.done.length+1)+'/7',final:'최종장 대기'}[s.phase]||'STAGE '+s.stage
- if(r.part===3&&s.phase!=='flight')return {refit:'최종장 격납고',intro:'최종장 시작',clear:'최종장 완료',finalEnding:'최종 엔딩',epilogue:'에필로그'}[s.phase]||'STAGE '+s.stage
+ if(r.part===2&&s.phase!=='flight')return {intro:'회수 작전 시작',hangar:'격납고 '+(s.done.length+1)+'/7',final:'복제 공장 앞'}[s.phase]||'STAGE '+s.stage
+ if(r.part===3&&s.phase!=='flight')return {refit:'복제 공장 앞',intro:'복제 공장 돌입',clear:'회수 작전 완료',finalEnding:'최종 엔딩',epilogue:'에필로그'}[s.phase]||'STAGE '+s.stage
+ if(r.part===4&&s.phase==='clear')return '잔해 소탕 완료'
  return 'STAGE '+s.stage
 }
 // 이 판을 자동 저장의 자리에 놓는다
 function putAuto(part,id,s){
  if(part===1){save('checkpoint.'+id,'');return save('flight.'+id,JSON.stringify(s))}
- const b=part===2?recoveryBook(id):part===3?finalBook(id):endlessRunBook()
- return save(part===4?'endless.run':(part===2?'recovery.':'final.')+id,JSON.stringify({...b,auto:s}))
+ const b=part===2?recoveryBook(id):part===3?finalBook(id):endlessRunBook(s.stage>85)
+ return save(part===4?act4Key(s.stage>85):(part===2?'recovery.':'final.')+id,JSON.stringify({...b,auto:s}))
 }
 // 칸에서 불러온 판은 노컨티뉴 기록에서 빼고, 바로 자동 저장이 된다. 그래야 격추 표시가 다른 판에 적히지 않는다
 function playRun(r,fromSlot){
@@ -4771,6 +4775,7 @@ function playRun(r,fromSlot){
  else resumeEndlessRun(s)
 }
 // 지금 날고 있는 판을 자동 저장한다. 1부도 2~4부처럼 싸우던 자리를 남긴다
+const whichNow=()=>isAct4()&&stage>85?'endless':'story' // 저장 칸과 기록 창고의 갈래
 const partNow=()=>isAct4()?4:isAct3()?3:stage>8?2:1
 const pilotNow=()=>camp?camp.orig:P.id
 function autoSave(){
@@ -4789,7 +4794,7 @@ function markDown(){
  if(attack){attackDown();return}
  const part=partNow(),id=pilotNow(),add=s=>{if(s?.p)s.p.continues=p.continues+1;return s}
  if(part===1){for(const k of ['flight.','checkpoint.'])try{const s=JSON.parse(read(k+id));if(s)save(k+id,JSON.stringify(add(s)))}catch{};return}
- const k=part===4?'endless.run':(part===2?'recovery.':'final.')+id
+ const k=part===4?act4Key(stage>85):(part===2?'recovery.':'final.')+id
  try{const b=JSON.parse(read(k));if(b?.auto){add(b.auto);save(k,JSON.stringify(b))}}catch{}
 }
 
@@ -4814,13 +4819,13 @@ function putHist(list,r){
 // 판이 끝날 때마다 한 번. 비행 종료, 1·2·3부 완료, 무한 모드 종료
 function logRun(clear=''){
  if(replay||difficulty===2||!(score>0))return
- const b=histBook(),which=isAct4()?'endless':'story'
+ const b=histBook(),which=whichNow()
  p.run??=camp?.runId||newRun()
  if(putHist(b[which],{score:Math.floor(score),pilot:pilotNow(),craft:camp?.craft||null,diff:difficulty,stage,
   nc:!p.continues&&!p.loaded,loaded:!!p.loaded,clear,run:p.run,date:today()}))save('hist',JSON.stringify(b))
 }
 // 결과 화면의 순위. 지금 판의 줄을 찾으므로 결과를 다시 열어도 맞다
-function rankLine(which=isAct4()?'endless':'story'){
+function rankLine(which=whichNow()){
  const i=p.run?histBook()[which].findIndex(r=>r.run===p.run):-1
  return i<0?'':'<p class="v-rank">기록 창고 <b>'+(i+1)+'위</b></p>'
 }
@@ -4843,7 +4848,7 @@ function moveOld(){
  }
  const place=(which,list)=>{const free=Array.from({length:SLOT_N},(_,i)=>i).filter(i=>!slotRun(which,i));list.slice(0,free.length).forEach((r,k)=>{put['slot.'+which+'.'+free[k]]=JSON.stringify({...r,savedAt:0})})}
  place('story',old.sort((a,b)=>b.data.stage-a.data.stage))
- const e=endlessRunBook().manual
+ const e=endlessRunBook(true).manual
  if(validRun(4,'',e))place('endless',[{part:4,id:e.orig,data:e}])
  // 지금까지의 최고 점수는 '이전 기록'으로
  const b=histBook(),rows=[]
@@ -4923,13 +4928,13 @@ function vaultPopup(){
   return '<h2>기록 창고</h2>'+tabs([['attack','자유 출격'],['story','스토리'],['endless','무한']],v.hist,'vrec_')+
    (list.map((r,i)=>{
     const pl=PLANES.find(q=>q.id===r.pilot),cr=r.craft&&(craftById(r.craft)||endlessCraftById(r.craft))
-    const who=[v.hist==='endless'&&cr?cr.name:pl?pl.pilot.name:'',levels[r.diff]?.name,r.stage?'STAGE '+r.stage:'',r.clear].filter(Boolean).map(esc).join(' · ')
+    const who=[(v.hist==='endless'||r.stage>33)&&cr?cr.name:pl?pl.pilot.name:'',levels[r.diff]?.name,r.stage?'STAGE '+r.stage:'',r.clear].filter(Boolean).map(esc).join(' · ')
     const tag=(r.nc?'<u class="nc">노컨티뉴</u>':'')+(r.loaded?'<u>불러옴</u>':'')+(r.legacy?'<u>이전 기록</u>':'')
     return vrow('hist',fmt(r.score)+'점',tag,who+(r.date?'<br>'+esc(r.date):''),'',i+1)
    }).join('')||'<p class="v-note">아직 남은 기록이 없어요.</p>')+(list.length?'<p class="v-note">점수가 높은 순서로 5개까지 남아요.</p>':'')
  }
- if(overlay==='pauseSlots')return '<h2>저장하기</h2><p class="v-note">'+(v.msg||(v.arm?'이미 찬 칸이에요. 한 번 더 누르면 바뀌어요.':'지금 싸우는 자리가 저장돼요. 칸을 골라요.'))+'</p>'+slotRows(isAct4()?'endless':'story',true)
- if(overlay==='guardNew'){const r=v.ready;return '<h2>이어할 판이 있어요</h2><p>'+whereOf(r)+' · '+subOf(r)+'<br>새로 시작하면 이 조종사의 1부 자동 저장이 바뀌어요.<br>수동 칸은 그대로예요.</p>'+button('vresume','이어하기','primary')+button('vfresh','새로 시작')}
+ if(overlay==='pauseSlots')return '<h2>저장하기</h2><p class="v-note">'+(v.msg||(v.arm?'이미 찬 칸이에요. 한 번 더 누르면 바뀌어요.':'지금 싸우는 자리가 저장돼요. 칸을 골라요.'))+'</p>'+slotRows(whichNow(),true)
+ if(overlay==='guardNew'){const r=v.ready;return '<h2>이어할 판이 있어요</h2><p>'+whereOf(r)+' · '+subOf(r)+'<br>새로 시작하면 이 조종사의 요격 작전 자동 저장이 바뀌어요.<br>수동 칸은 그대로예요.</p>'+button('vresume','이어하기','primary')+button('vfresh','새로 시작')}
  if(overlay==='guardLoad'){const r=v.ready;return '<h2>이 칸을 불러올까요?</h2><p>'+whereOf(r)+' · '+subOf(r)+'<br>자동 저장이 이 판으로 바뀌고, 노컨티뉴 기록에서는 빠져요.<br>칸은 그대로 남아요.</p>'+button('vloadYes','불러오기','primary')}
  if(overlay==='backup')return '<h2>기록 옮기기</h2><p class="v-note">기록은 이 기기의 이 브라우저에만 있어요. 다른 기기로 옮길 때 써요.</p>'+
   (v.code?'<textarea id="v-code" readonly rows="3">'+v.code+'</textarea>'+button('vcopycode','코드 복사')+button('vfile','파일로 받기'):button('vexport','내보내기'))+
@@ -4957,7 +4962,7 @@ function vaultAction(name){
  else if(/^vauto\d$/.test(name)){const r=autoRuns(v.tab)[n];if(r){playRun(r);return true}}
  else if(/^vcopy\d$/.test(name))v.copy=v.copy===n?-1:n
  else if(/^vput\d$/.test(name)){
-  const which=paused?(isAct4()?'endless':'story'):v.tab
+  const which=paused?whichNow():v.tab
   if(slotRun(which,n)&&keep!=='put'+n)v.arm='put'+n
   else{
    let r=null
@@ -5645,7 +5650,7 @@ function leaveChapter(){
  stopMotor();stopEffects()
  if(attack&&attack.left<=0){if(stage===1)addScore(currentStage().bonus);timeUp();return}
  if(stage===stages.length&&!attack){
-  logRun('1부 완료');save('flight.'+P.id,'');save('checkpoint.'+P.id,'')
+  logRun('요격 작전 완료');save('flight.'+P.id,'');save('checkpoint.'+P.id,'')
   if(difficulty!==2)save('arrival.'+P.id,JSON.stringify({d:difficulty,score,stageTime,kills,p}))
   wipe();wreck=null;mode='clear';releaseExcept([currentStage().sky]);refresh();return
  }
@@ -6278,7 +6283,7 @@ const original=id=>PLANES.find(q=>q.id===id)
 const artKey=id=>'act2_'+id.slice(2)
 const growth=()=>isAct4()?act4Growth(stage):stage<=8?stage-1:7+(stage-9)*.32
 const encounter=()=>stage<=8?stage:isAct4()?loopEncounter():isAct3()?[4,7,8,9][camp.chStage]:camp.chStage===2?1+BOSS_ORDER.indexOf(P.type):0
-const sectorLabel=()=>isAct4()?'잔해 소탕 작전 · '+endlessStage(stage).short:isAct3()?'최종장 '+(camp.chStage+1)+'/4':'회수 작전 '+camp.chapter+'/7 · '+P.name+' · '+(camp.chStage+1)+'/3 구간'
+const sectorLabel=()=>isAct4()?(stage>85?'무한 모드 · ':'잔해 소탕 작전 · ')+endlessStage(stage).short:isAct3()?'회수 작전 · 복제 공장 '+(camp.chStage+1)+'/4':'회수 작전 '+camp.chapter+'/7 · '+P.name+' · '+(camp.chStage+1)+'/3 구간'
 const boardPlane=(id,orig)=>({...craftById(id==='c_twin'?camp?.twin||'c_sun':id),pilot:original(orig).pilot,portrait:original(orig).portrait})
 let camp=null,slot=0,detail=-1,entryPilot
 for(const q of CRAFTS){
@@ -6330,7 +6335,7 @@ function hangarMenu(){
  const stats=q.stats.map((v,i)=>'<div>'+['속도','내구','화력'][i]+' '+'<i class="on"></i>'.repeat(v)+'<i></i>'.repeat(5-v)+'</div>').join('')
  return '<section class="bay"><img id="sky" alt="" src="'+sources.act2_hangar+'"><div id="hero">'+icon(q.id,'id="ship"')+'</div><header><b>회수 작전　'+(camp.done.length+1)+' / 7</b><h1>격납고</h1></header>'+button('home','첫 화면','exit')+
  '<nav>'+cards+'</nav><article><h2><span>'+q.title+'</span>'+craftById(pick).name+'</h2>'+(pick==='c_twin'?'<div id="twins">'+TWINS.map(t=>button('twin_'+t.id,t.name,'',pressed(t.id===q.id))).join('')+'</div>':'')+'<p id="desc" aria-live="polite">'+(detail<0?q.story:(twinNotes[q.id]||notes[CRAFTS.indexOf(q)])[detail])+'</p><div id="kit">'+kit+'</div><div id="stats">'+stats+'</div></article><footer>'+
- (camp.pool.length===1?'마지막 회수 기체예요. 세 구간을 마치면 최종장 대기!':'세 구간을 마치면 이 기체는 엔딩을 보고 은퇴해요.')+'</footer>'+button('board','출격　▸','','id="go"')+'</section>'
+ (camp.pool.length===1?'마지막 회수 기체예요. 세 구간을 마치면 복제 공장으로 바로 이어져요.':'세 구간을 마치면 이 기체는 엔딩을 보고 은퇴해요.')+'</footer>'+button('board','출격　▸','','id="go"')+'</section>'
 }
 function recoveryPages(k=camp.phase){
  const pilot=P.pilot,id=pilot.id,n=camp.chapter,q=camp.craft?storyCraft():P,t=PART2.ties[id+':'+q.id]
@@ -6348,7 +6353,7 @@ function recoveryPages(k=camp.phase){
 }
 function recoveryPanel(){
  const s=chapter[scene],end=camp.phase==='ending'
- const action=scene<chapter.length-1?'다음':end?(camp.done.length===7?'누적 결과':'격납고'):({intro:'격납고',board:'출격',shadow:'교전',return:camp.returnDone||!items.length?'기체 엔딩':'보급 회수'})[camp.phase]
+ const action=scene<chapter.length-1?'다음':end?(camp.done.length===7?'복제 공장':'격납고'):({intro:'격납고',board:'출격',shadow:'교전',return:camp.returnDone||!items.length?'기체 엔딩':'보급 회수'})[camp.phase]
  if(end){endPanel(action);return}
  panel.innerHTML='<div class="chapter"><small>회수 작전　/　'+P.pilot.name+'</small>'+(camp.phase==='intro'?'무한 복제 공장':storyCraft().name)+'</div>'+
  button('skip','건너뛰기 »','skip flat')+'<section class="talk sheet" data-do="next"><b>'+s.who+'</b><p>'+s.line+'</p><footer><span>'+(scene+1)+' / '+chapter.length+'</span>'+button('next',action+'　▸')+'</footer></section>'
@@ -6376,6 +6381,7 @@ function openRecovery(phase,index=0){
  const bay=phase==='hangar'
  if(bay){camp.craft=null;camp.chStage=-1;P=original(camp.orig);slot=0;detail=-1}
  if(!replay)saveRecovery()
+ if(phase==='final'){toFactory();return}
  const art=bay?bayArt():phase==='ending'?sceneArt({end:chapterCraft(P.id)}):['act2_depths',P.portrait,...(camp.craft?[storyArt()]:[])]
  if(phase==='return'&&!camp.returnDone&&items.length)art.push(...combatImages())
  if(phase==='shadow'){
@@ -6387,8 +6393,7 @@ function openRecovery(phase,index=0){
 
  mode='loading';releaseExcept(art)
  prepare(art,()=>{
-  if(phase==='final'){logRun('2부 완료');mode='clear'}
-  else if(bay)mode='hangar'
+  if(bay)mode='hangar'
   else{mode='story';chapter=recoveryPages();storyReady=performance.now()+230}
   refresh()
   if(phase==='board')preload(combatImages())
@@ -6541,39 +6546,38 @@ function startRecovery(){
  p.run=a?.p.run||newRun()
  openRecovery('intro')
 }
-function recoveryButtons(only){
- let html=''
- for(const [i,pl] of PLANES.entries()){
-  if(only&&only!==pl)continue
-  const b=recoveryBook(pl.id)
-  const s=b.auto
-  if(validRecovery(s,pl.id)){
-   const where=({intro:'도입',hangar:'격납고 '+(s.done.length+1)+'/7',final:'최종장 대기',ending:craftById(s.craft)?.name+' 엔딩'})[s.phase]||s.stage+'장 · '+craftById(s.craft).name
-   html+=button('load'+i,'자동 · '+pl.pilot.name+' · '+where)
-  }
- }
- return html
+// 068: 일곱 대를 모두 회수하면 그대로 복제 공장(30~33장)으로 이어진다. 저장은 지금처럼 둘로 나뉘어 있고, 나중 것을 이어한다
+function toFactory(){
+ const id=camp.orig,s=recoveryBook(id).auto
+ logRun('일곱 대 회수')
+ enterAct3FromSeed(id,validRecovery(s,id)?s:flightData(),!!camp.loaded)
+}
+function part2Run(id){
+ const r=[2,3].map(part=>({part,id,data:autoRun(part,id)})).filter(q=>q.data).sort((a,b)=>(b.data.savedAt||0)-(a.data.savedAt||0)||b.part-a.part)[0]
+ return !r||r.part===3&&r.data.phase==='clear'?null:r
 }
 function recoveryMenu(){
- const a=arrival(entryPilot)
- return '<h2>회수 작전 · '+entryPilot.pilot.name+'</h2>'+recoveryButtons(entryPilot)+
- '<p>'+levels[a?.d??level].name+' · '+(a?'1부 결과 '+fmt(a.score)+'점부터':'결말 기록으로 새 출격')+'</p>'+button('newRecovery','새 회수 작전')
+ const a=arrival(entryPilot),r=part2Run(entryPilot.id)
+ return '<h2>회수 작전 · '+entryPilot.pilot.name+'</h2>'+
+ '<p>빼앗긴 일곱 대를 되찾고, 33장 무한 복제 공장까지 이어서 날아요.</p>'+
+ (r?button('recoveryGo','이어하기 · '+whereOf(r)+(r.part===2&&r.data.craft&&r.data.phase!=='final'?' · '+craftById(r.data.craft).name:''),'primary'):'')+
+ button(autoRun(2,entryPilot.id)?'newRecovery':'replaceYes','새 회수 작전',r?'':'primary')+
+ '<p class="v-note">새로 시작하면 '+levels[a?.d??level].name+' · '+(a?'요격 작전 결과 '+fmt(a.score)+'점부터':'새 출격')+'</p>'
 }
 function recoveryResult(){
  if(isAct3())return finalResult()
- return '<div class="kicker">STAGE '+stage+' · '+P.pilot.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'2부 회수 작전 완료':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong>'+rankLine()+'<p>격추 '+kills+'대 · 비행 '+Math.floor(stageTime)+'초 · 이어하기 '+p.continues+'회</p><p>'+camp.done.map(id=>craftById(id).name).join(' → ')+'</p>'+(mode==='clear'?button('enterAct3','3부 최종장 출격','primary'):'')+button('home','첫 화면',mode==='clear'?'':'primary')
+ return '<div class="kicker">STAGE '+stage+' · '+P.pilot.name+' · '+difficultyName()+'</div><h2>'+(mode==='clear'?'회수 작전 완료':'비행 종료')+'</h2><strong class="score">'+fmt(score)+'</strong>'+rankLine()+'<p>격추 '+kills+'대 · 비행 '+Math.floor(stageTime)+'초 · 이어하기 '+p.continues+'회</p><p>'+camp.done.map(id=>craftById(id).name).join(' → ')+'</p>'+button('home','첫 화면',mode==='clear'?'':'primary')
 }
 function recoveryAction(name){
  if(name==='act2'){
   entryPilot=mode==='clear'?P:chosen
-  if(read('ending.'+entryPilot.id)!=='1'){tip(entryPilot.pilot.name+' 조종사로 1부를 완료하면 열려요.');return true}
+  if(read('ending.'+entryPilot.id)!=='1'){tip(entryPilot.pilot.name+' 조종사로 요격 작전을 마치면 열려요.');return true}
   if(!read('recovery.'+entryPilot.id)){startRecovery();return true}
   overlay='recovery'
  }else if(name==='newRecovery')overlay='replace'
  else if(name==='replaceYes'){startRecovery();return true}
- else if(/^load[0-3]$/.test(name)){
-  const id=PLANES[+name[4]].id,data=recoveryBook(id).auto
-  if(validRecovery(data,id))playRun({part:2,id,data})
+ else if(name==='recoveryGo'){
+  const q=part2Run(entryPilot.id);if(q)playRun(q)
   return true
  }else if(mode==='hangar'&&name.startsWith('slot')){
   if(!camp.pool[+name[4]])return true
@@ -7142,7 +7146,7 @@ function refitPlane(id){
 }
 
 const FINAL_ORDER={
- part:'PART 3',name:'최종장',stamp:'최종',
+ part:'PART 2',name:'복제 공장 돌입',stamp:'마무리',
  situation:'일곱 기체가 모두 제자리로 돌아왔다. 남은 것은 구름바다 밑바닥, 복제 공장뿐이다.',
  mission:['처음 그 기체로 출격하라.','복제 공장을 멈추고, 붙잡힌 신호를 모두 풀어 줘라.'],
  tip:'네 구간을 쉬지 않고 이어서 날아요.'
@@ -7291,30 +7295,6 @@ function finalBook(id){
  return {version:1,gallery:{final:false,epilogue:false},endlessReady:false,noContinue:false,orderSeen:false,clearCount:0}
 }
 
-function part2FinalSnapshot(id){
- const b=recoveryBook(id)
- for(const k of ['auto','manual']){
-  const s=b[k]
-  if(validRecovery(s,id)&&s.phase==='final'&&s.done.length===7)return s
- }
- return null
-}
-
-function part2DoneCount(id){
- const b=recoveryBook(id)
- let best=b.gallery?.length||0
- for(const k of ['auto','manual']){
-  if(validRecovery(b[k],id))best=Math.max(best,b[k].done.length)
- }
- return Math.min(7,best)
-}
-
-function hasAct3Unlock(id){
- if(part2FinalSnapshot(id))return true
- const fb=finalBook(id)
- return !!(fb.unlocked||fb.endlessReady||validFinal(fb.auto,id)||validFinal(fb.manual,id))
-}
-
 function anyEndlessUnlocked(){
  return read('endless.unlock')==='1'||PLANES.some(q=>finalBook(q.id).endlessReady)
 }
@@ -7361,7 +7341,7 @@ function saveFinal(){
   scoreAwarded:!!camp.scoreAwarded,completionCommitted:!!camp.completionCommitted,done:CRAFTS.map(q=>q.id),
   version:1,scene:savePhase==='defeat'&&camp.phase==='finale'?0:(scene||0),clearAge,finishTime,wreck,effects,clock,shake,pickupLabels
  }
- if(!validFinal(snap,camp.orig)){tip('3부 저장 상태를 확인할 수 없어 이전 기록을 유지했어요.');return false}
+ if(!validFinal(snap,camp.orig)){tip('저장 상태를 확인할 수 없어 이전 기록을 유지했어요.');return false}
  const nextBook={...b,auto:snap}
  if(save('final.'+camp.orig,JSON.stringify(nextBook)))return true
  tip(MEMORY_ONLY);return false
@@ -7478,8 +7458,8 @@ function finaleSquadronArt(){
 function finalIntroPages(){
  const pl=original(camp.orig)
  return [
-  ...FINAL_TALK.final.map(([who,line])=>({who,line,bg:'act2_depths',part:'PART 3 · 최종장'})),
-  {who:pl.pilot.name,line:FINAL_TALK.finalPilot[pl.pilot.id],actor:pl.portrait,bg:'act2_depths',part:'PART 3 · 최종장'}
+  ...FINAL_TALK.final.map(([who,line])=>({who,line,bg:'act2_depths',part:'PART 2 · 복제 공장'})),
+  {who:pl.pilot.name,line:FINAL_TALK.finalPilot[pl.pilot.id],actor:pl.portrait,bg:'act2_depths',part:'PART 2 · 복제 공장'}
  ]
 }
 
@@ -7530,8 +7510,8 @@ function finalHangarMenu(){
   '<header><b>'+FINAL_ORDER.part+' · '+FINAL_ORDER.stamp+'</b><h1>'+FINAL_ORDER.name+'</h1></header>'+
   button('home','첫 화면','exit')+
   '<article class="refit-card">'+
-  '<h2><span>최종 출격 정비</span>'+base.pilot.name+' · '+base.name+'</h2>'+
-  (seen?'<p class="order-sit">작전 지령 확인 완료 · 개조 기체로 최종장에 출격할 수 있어요.</p>':
+  '<h2><span>복제 공장 출격 정비</span>'+base.pilot.name+' · '+base.name+'</h2>'+
+  (seen?'<p class="order-sit">작전 지령 확인 완료 · 개조 기체로 복제 공장에 돌입할 수 있어요.</p>':
    '<p class="order-sit">'+FINAL_ORDER.situation+'</p>'+
    '<ul class="order-mis"><li>'+FINAL_ORDER.mission[0]+'</li><li>'+FINAL_ORDER.mission[1]+'</li></ul>')+
   '<div class="refit-grid">'+
@@ -7541,14 +7521,14 @@ function finalHangarMenu(){
   '</div>'+
   '</article>'+
   '<footer>'+FINAL_ORDER.tip+'</footer>'+
-  button('finalGo','최종 출격　▸','','id="go"')+'</section>'
+  button('finalGo','공장 출격　▸','','id="go"')+'</section>'
 }
 
 function finalStoryPanel(){
  const s=chapter[scene]
  const action=scene+1<chapter.length?'다음':camp.phase==='intro'?'30장 출격':camp.phase==='finalEnding'?'에필로그':camp.phase==='epilogue'?'귀환 보고':'다음'
  if(s.ending){endPanel(action,{note:performance.now()<storyReady?'잠시 후 진행 가능':'화면을 눌러 계속'});return}
- panel.innerHTML='<div class="chapter"><small>최종장　/　'+original(camp.orig).pilot.name+'</small>PART 3 · 최종장</div>'+button('skip','건너뛰기 »','skip flat')+
+ panel.innerHTML='<div class="chapter"><small>복제 공장　/　'+original(camp.orig).pilot.name+'</small>PART 2 · 복제 공장</div>'+button('skip','건너뛰기 »','skip flat')+
   '<section class="talk sheet" data-do="next"><b>'+s.who+'</b><p>'+s.line+'</p><footer><span>'+
   (scene+1)+' / '+chapter.length+
   '</span>'+button('next',action+'　▸')+'</footer></section>'
@@ -8001,7 +7981,7 @@ function commitAct3Completion(){
  if(replay||camp.completionCommitted)return
  camp.completionCommitted=true
  const id=camp.orig
- logRun('3부 완료')
+ logRun('회수 작전 완료')
  const b=finalBook(id)
  const nc=p.continues===0&&!p.loaded
  b.unlocked=true
@@ -8028,10 +8008,10 @@ function finalResult(){
  const bestNc=!!finalBook(camp.orig).noContinue
  const ncLine=clear?(nc?' · 이번 출격 노컨티뉴':bestNc?' · 최고 기록 노컨티뉴 달성':''):''
  return '<div class="kicker">STAGE '+stage+' · '+pl.pilot.name+' · '+difficultyName()+'</div>'+
-  '<h2>'+(clear?'3부 최종장 완료':'비행 종료')+'</h2>'+
+  '<h2>'+(clear?'회수 작전 완료':'비행 종료')+'</h2>'+
   '<strong class="score">'+fmt(score)+'</strong>'+rankLine()+
   '<p>격추 '+kills+'대 · 비행 '+Math.floor(stageTime)+'초 · 이어하기 '+p.continues+'회'+ncLine+'</p>'+
-  (clear?'<div class="unlock-box"><h3>무한 모드 · 잔해 소탕 작전 해금</h3><p>34장 잔해 해역부터 끝없는 소탕 작전에 출격할 수 있어요.</p></div>'+button('endlessFromFinal','잔해 소탕 작전 출격 (34장)','primary'):'')+
+  (clear?'<div class="unlock-box"><h3>잔해 소탕 작전 해금</h3><p>공장의 잔해에서 새로운 신호가 잡혔어요. 34장부터 85장까지 이야기가 이어져요.</p></div>'+button('endlessFromFinal','잔해 소탕 작전 출격 (34장)','primary'):'')+
   button('home','첫 화면',clear?'':'primary')
 }
 
@@ -8054,59 +8034,8 @@ function resumeFinal(s){
  })
 }
 
-function finalButtons(only){
- let html=''
- for(const [i,pl] of PLANES.entries()){
-  if(only&&only!==pl)continue
-  const b=finalBook(pl.id)
-  const s=b.auto
-  if(validFinal(s,pl.id)){
-   const where=({
-    refit:'최종장 격납고',intro:'최종장 도입',factoryCutin:'33장 · 공장 교전 전',
-    defeat:'33장 · 공장 격파',postRadio:'33장 · 귀환 무전',
-    finalEnding:'공통 엔딩',epilogue:'에필로그',clear:'최종장 완료'
-   })[s.phase]||(s.stage+'장 · 최종장 '+(s.chStage+1)+'/4')
-   const diffLabel=levels[s.d]?.name??'일반'
-   html+=button('fload'+i,'3부 자동 · '+pl.pilot.name+' · '+pl.name+' · '+diffLabel+' · '+where)
-  }
- }
- return html
-}
-
-function finalMenu(){
- const pl=entryPilot
- const seed=part2FinalSnapshot(pl.id)
- return '<h2>3부 최종장 · '+pl.pilot.name+'</h2>'+finalButtons(pl)+
-  '<p>'+levels[seed?.d??level].name+' · '+(seed?'2부 완료 '+fmt(seed.score)+'점부터':'최종장 새 출격')+'</p>'+
-  button('newFinal','새 최종장 시작')
-}
-
 function finalAction(name){
- if(name==='act3'||name==='enterAct3'){
-  const fromPart2Result=name==='enterAct3'
-  entryPilot=fromPart2Result?original(camp.orig):chosen
-  entryFromLoadedPart2=fromPart2Result?!!camp.loaded:true
-  if(!hasAct3Unlock(entryPilot.id)){
-   const n=part2DoneCount(entryPilot.id)
-   tip('회수 기체 7종의 작전을 완료하세요 ('+n+'/7)')
-   return true
-  }
-  const fb=finalBook(entryPilot.id)
-  if(!validFinal(fb.auto,entryPilot.id)){
-   enterAct3FromSeed(entryPilot.id,part2FinalSnapshot(entryPilot.id),entryFromLoadedPart2)
-   return true
-  }
-  overlay='final'
- }else if(name==='newFinal'){
-  overlay='replaceFinal'
- }else if(name==='replaceFinalYes'){
-  enterAct3FromSeed(entryPilot.id,part2FinalSnapshot(entryPilot.id),entryFromLoadedPart2)
-  return true
- }else if(/^fload[0-3]$/.test(name)){
-  const id=PLANES[+name[5]].id,data=finalBook(id).auto
-  if(validFinal(data,id))playRun({part:3,id,data})
-  return true
- }else if(mode==='hangar'&&isAct3()&&name==='finalGo'){
+ if(mode==='hangar'&&isAct3()&&name==='finalGo'){
   const b=finalBook(camp.orig)
   if(!b.orderSeen){b.orderSeen=true;save('final.'+camp.orig,JSON.stringify(b))}
   openFinalPhase('intro',0)
@@ -8186,7 +8115,7 @@ Object.assign(labels,{
 })
 
 const ENDLESS_ORDER={
- part:'PART 4',name:'잔해 소탕 작전',stamp:'무한',
+ part:'PART 3',name:'잔해 소탕 작전',stamp:'소탕',
  situation:'복제 공장은 무너졌지만 구름바다 밑바닥의 잔해 속에서 새로운 신호들이 서로를 엮고 있다.',
  mission:[
   '34장 잔해 해역을 넘어 다섯 개체의 신호를 추적하라.',
@@ -8687,6 +8616,7 @@ function endlessProfile(){
     unlocked:[...new Set(b.unlocked.filter(id=>endlessCraftById(id)))],
     bestStage:Number.isFinite(b.bestStage)?Math.max(34,b.bestStage):34,
     bestScore:Number.isFinite(b.bestScore)?Math.max(0,b.bestScore):0,
+    loopBest:Number.isFinite(b.loopBest)?Math.max(0,b.loopBest):b.bestStage>85&&b.bestScore>0?b.bestScore:0, // 무한 모드(86장부터)의 최고 점수
     directiveSeen:!!b.directiveSeen,
     haloEscaped:!!b.haloEscaped,
     trumanJoined:!!b.trumanJoined,
@@ -8696,7 +8626,7 @@ function endlessProfile(){
   }
  }catch{}
  return {
-  version:1,unlocked:[],bestStage:34,bestScore:0,directiveSeen:false,
+  version:1,unlocked:[],bestStage:34,bestScore:0,loopBest:0,directiveSeen:false,
   haloEscaped:false,trumanJoined:false,endings:{truman:false},firstSeen:{}
  }
 }
@@ -8707,6 +8637,7 @@ function saveEndlessProfile(prof){
   unlocked:[...new Set((prof.unlocked||[]).filter(id=>endlessCraftById(id)))],
   bestStage:Math.max(34,prof.bestStage||34),
   bestScore:Math.max(0,Math.round(prof.bestScore||0)),
+  loopBest:Math.max(0,Math.round(prof.loopBest||0)),
   directiveSeen:!!prof.directiveSeen,
   haloEscaped:!!prof.haloEscaped,
   trumanJoined:!!prof.trumanJoined,
@@ -8747,12 +8678,15 @@ function recordEndlessProgress(st,sc){
  let changed=false
  if(st>prof.bestStage){prof.bestStage=st;changed=true}
  if(sc>prof.bestScore){prof.bestScore=sc;changed=true}
+ if(stage>85&&sc>prof.loopBest){prof.loopBest=sc;changed=true}
  if(changed)saveEndlessProfile(prof)
 }
 
-function endlessRunBook(){
+// 068: 잔해 소탕 작전(34~85장)은 debris.run, 무한 모드(86장부터)는 endless.run
+const act4Key=loop=>loop?'endless.run':'debris.run'
+function endlessRunBook(loop){
  try{
-  const b=JSON.parse(read('endless.run'))
+  const b=JSON.parse(read(act4Key(loop)))
   if(b?.version===1)return b
  }catch{}
  return {version:1}
@@ -8765,6 +8699,7 @@ function newEndlessCamp(pilotId,craftId){
   orig:pilotId,
   craft:craftId,
   e0:34,
+  stageScore:null, // 이 장을 시작할 때의 점수
   runStarted:false,
   rules:[],
   ruleChoices:null,
@@ -8832,8 +8767,8 @@ function validEndlessRun(s){
 }
 
 function saveEndlessRun(){
- if(!isAct4()||!camp||replay)return false
- const b=endlessRunBook()
+ if(!isAct4()||!camp||replay||camp.visit)return false // 격납고에 들르기만 하면 저장을 바꾸지 않는다
+ const loop=stage>85,b=endlessRunBook(loop)
  const snap={
   ...flightData(),
   act:4,
@@ -8841,6 +8776,7 @@ function saveEndlessRun(){
   orig:camp.orig,
   craft:camp.craft,
   e0:camp.e0||34,
+  stageScore:camp.stageScore??null,
   runStarted:!!camp.runStarted,
   rules:[...(camp.rules||[])],
   ruleChoices:camp.ruleChoices?[...camp.ruleChoices]:null,
@@ -8877,9 +8813,9 @@ function saveEndlessRun(){
    pts:Array.isArray(f.pts)?f.pts.map(pt=>[pt[0],pt[1]]):undefined
   }))
  }
- if(!validEndlessRun(snap)){tip('4부 저장 상태를 확인할 수 없어 이전 기록을 유지했어요.');return false}
+ if(!validEndlessRun(snap)){tip('저장 상태를 확인할 수 없어 이전 기록을 유지했어요.');return false}
  recordEndlessProgress(stage,score)
- if(save('endless.run',JSON.stringify({...b,auto:snap})))return true
+ if(save(act4Key(loop),JSON.stringify({...b,auto:snap})))return true
  tip(MEMORY_ONLY);return false
 }
 
@@ -8913,6 +8849,7 @@ function resumeEndlessRun(s){
  })):[]
  if(camp.phase==='flight'&&s.mode==='wave'&&s.elapsed<2.6&&ruleDue(stage)&&camp.rulePickedStage===stage)camp.ruleSay=camp.rules.at(-1)
  endlessHangarPilot=camp.orig;endlessHangarCraft=camp.craft;endlessHangarDiff=difficulty
+ if(camp.phase==='clear'){releaseExcept([currentStage().sky]);mode='clear';refresh();return}
  if(camp.phase==='directive'){openEndlessDirective();return}
  if(camp.phase==='hangar'){openEndlessHangar(camp.hangarReason||'swap');return}
  if(camp.phase==='rule'){openRuleSelect(true);return}
@@ -8933,33 +8870,13 @@ function resumeEndlessRun(s){
  })
 }
 
-function openEndlessMenu(){
- if(!anyEndlessUnlocked()){
-  tip('3부 최종장(33장)을 완료하면 무한 모드가 열려요.')
-  return
- }
- overlay='endless'
- refresh()
-}
-
-function endlessMenu(){
- const prof=endlessProfile(),b=endlessRunBook()
- const hasAuto=validEndlessRun(b.auto)
- const label=s=>s.stage+'장 · '+act4Plane(s.craft,s.orig).name+' · '+levels[s.d].name
- const count=prof.unlocked.length
- return '<div class="kicker">PART 4 · 무한 모드</div><h2>잔해 소탕 작전</h2>'+
-  '<p>34장 잔해 해역부터 85장 달무리 코어, 그리고 86장 이후 끝없는 순환까지 이어져요.<br>최고 도달 <b>'+prof.bestStage+'장</b> · 최고 점수 <b>'+fmt(prof.bestScore)+'</b> · 4부 기체 <b>'+count+'/5</b></p>'+
-  (hasAuto?button('endlessAuto','이어하기 · '+label(b.auto),'primary'):'')+
-  button(hasAuto?'endlessNewAsk':'endlessNew',hasAuto?'새 작전 시작':'잔해 소탕 작전 출격',hasAuto?'':'primary')
-}
-
-function startEndlessNew(fromFinal=false){
+function startEndlessNew(fromFinal=false,visit=false){
  const carryScore=fromFinal?score:0,carryKills=fromFinal?kills:0,carryTime=fromFinal?stageTime:0,carryCont=fromFinal?(p?.continues||0):0,carryLoaded=fromFinal&&p?.loaded
  stopMotor();stopEffects();overlay='';replay=paused=false
  endlessHangarPilot=fromFinal&&camp?.orig?camp.orig:chosen.id
  endlessHangarCraft=isEndlessCraftUnlocked(endlessHangarPilot)?endlessHangarPilot:(act4AllCraftIds().find(isEndlessCraftUnlocked)||'swallow')
  endlessHangarDiff=fromFinal?difficulty:level
- camp=newEndlessCamp(endlessHangarPilot,endlessHangarCraft)
+ camp=newEndlessCamp(endlessHangarPilot,endlessHangarCraft);camp.visit=visit
  P=act4Plane(camp.craft,camp.orig)
  difficulty=endlessHangarDiff;stage=34;reset()
  if(fromFinal){score=carryScore;kills=carryKills;stageTime=carryTime;p.continues=carryCont;p.loaded=carryLoaded}
@@ -9004,37 +8921,38 @@ function endlessHangarMenu(){
  const selId=endlessHangarCraft
  const selPlane=act4Plane(selId,endlessHangarPilot)
  const reason=camp?.hangarReason||'start'
- const title=reason==='stage85'?'STAGE 85 출격 준비 · 달무리 코어 추적':reason==='swap'?'STAGE '+stage+' 기체 교체':'잔해 소탕 작전 · 격납고'
+ const title=reason==='stage85'?'STAGE 85 출격 준비 · 달무리 코어 추적':reason==='swap'?'STAGE '+stage+' 기체 교체':(stage>85?'무한 모드':'잔해 소탕 작전')+' · 격납고'
  const sub=reason==='stage85'?'트루먼이 편대에 합류했어요. 원하는 기체를 골라 85장 최종전으로 출격하세요.':
-  '조종사(무전)와 탑승 기체(무장)를 따로 고를 수 있어요. 4부 기체 '+prof.unlocked.length+'/5 해금'
+  reason==='visit'?'그대로 두면 싸우던 자리에서 이어지고, 바꾸면 '+stage+'장의 처음부터 출격해요.':
+  '조종사(무전)와 탑승 기체(무장)를 따로 고를 수 있어요.'
  const card=(id,name,subTxt,artK,locked,lockHint,icon='')=>{
   const active=id===selId,hl=reason==='stage85'&&id==='e_truman'&&!locked
   return '<button data-do="ec_'+id+'" class="e-card'+(active?' on':'')+(locked?' locked':'')+(hl?' hl':'')+'" '+(locked?'':'aria-pressed="'+active+'"')+'>'+
    (icon||sources[artK]?'<img alt="" draggable="false" '+(icon?'src="'+icon+'"':shipSrc(artK))+'>':'')+
    '<b>'+(locked?'???':name)+'</b><small>'+(locked?lockHint:subTxt)+'</small></button>'
  }
- const g1=PLANES.map(q=>card(q.id,q.name,'1부 개조',q.id,!isEndlessCraftUnlocked(q.id),'1부·3부 완료')).join('')
- const g2=FLYABLE.map(q=>card(q.id,q.name,'2부 회수',artKey(q.id),!isEndlessCraftUnlocked(q.id),'2부 회수 완료')).join('')
+ const g1=PLANES.map(q=>card(q.id,q.name,'편대 기체',q.id,!isEndlessCraftUnlocked(q.id),'요격 작전 완료')).join('')
+ const g2=FLYABLE.map(q=>card(q.id,q.name,'회수 기체',artKey(q.id),!isEndlessCraftUnlocked(q.id),'회수 작전에서 회수')).join('')
  const lock4Hint={e_octo:'44장 격파',e_spider:'54장 격파',e_seed:'64장 격파',e_halo:prof.haloEscaped?'코어 추적 중':'85장 코어 격파',e_truman:'84장 합류'}
  const g4=ENDLESS_CRAFTS.map(q=>{
   const ok=prof.unlocked.includes(q.id)
-  return card(q.id,q.name,'4부 회수',q.artKey,!ok,lock4Hint[q.id]||'잠금',ok?act4CraftIcon(q.id):'')
+  return card(q.id,q.name,'소탕 기체',q.artKey,!ok,lock4Hint[q.id]||'잠금',ok?act4CraftIcon(q.id):'')
  }).join('')
  const pilots=PLANES.map(q=>button('ep_'+q.id,q.pilot.name,'','aria-pressed="'+(q.id===endlessHangarPilot)+'"')).join('')
  const diffRow=reason==='start'?'<div class="diff"><b>난이도</b>'+[0,1].map(i=>button('ed_'+i,(endlessHangarDiff===i?'✓ ':'')+levels[i].name,'','aria-pressed="'+(endlessHangarDiff===i)+'"')).join('')+'</div>':''
  const rulesTxt=camp?.rules?.length?'<div class="e-rules">적용 규칙: '+camp.rules.map(r=>RULES[r].name).join(' · ')+' (점수 ×'+act4ScoreMul().toFixed(1)+')</div>':''
  return '<section class="hangar endless-hangar"><div class="hangar-body">'+
-  '<header>'+button('home','〈 첫 화면')+'<div><small>STAGE '+stage+' · PART 4</small><h2>'+title+'</h2></div>'+button('endlessOrder',iconSvg('order')+'지령서')+'</header>'+
+  '<header>'+button(camp?.visit?'bayBack':'home',camp?.visit?'〈 뒤로':'〈 첫 화면')+'<div><small>STAGE '+stage+(stage>85?' · 무한 모드':' · PART 3')+'</small><h2>'+title+'</h2></div>'+button('endlessOrder',iconSvg('order')+'지령서')+'</header>'+
   '<p class="e-sub">'+sub+'</p>'+rulesTxt+
   '<div class="e-pilots"><b>조종사</b>'+pilots+'</div>'+
   diffRow+
-  '<div class="e-group"><h4>1부 개조 기체 (4)</h4><div class="e-grid">'+g1+'</div></div>'+
-  '<div class="e-group"><div class="e-head"><h4>2부 회수 기체 (8)</h4>'+button('craftLiv','기체 도색'+(newCraftReward()?'<i class="dot"></i>':''),'e-paint')+'</div><div class="e-grid">'+g2+'</div></div>'+
-  '<div class="e-group"><h4>4부 회수 기체 ('+prof.unlocked.length+'/5)</h4><div class="e-grid">'+g4+'</div></div>'+
+  '<div class="e-group"><h4>편대 기체 (4)</h4><div class="e-grid">'+g1+'</div></div>'+
+  '<div class="e-group"><div class="e-head"><h4>회수 기체 (8)</h4>'+button('craftLiv','기체 도색'+(newCraftReward()?'<i class="dot"></i>':''),'e-paint')+'</div><div class="e-grid">'+g2+'</div></div>'+
+  '<div class="e-group"><h4>잔해 소탕에서 얻은 기체 ('+prof.unlocked.length+'/5)</h4><div class="e-grid">'+g4+'</div></div>'+
   '<article class="e-detail"><h3>'+selPlane.name+' <em>'+selPlane.pilot.name+' 탑승</em></h3>'+
   '<p>'+(selPlane.story||selPlane.pilot.story)+'</p>'+
   '<div class="equipment">무기 <b>'+selPlane.weaponName+'</b> · 보조 <b>'+(SEC2_NAME[selPlane.id]||'없음')+'</b>'+(SEC2_ROLE[selPlane.id]?' ('+SEC2_ROLE[selPlane.id]+')':'')+' · 폭탄 <b>'+selPlane.bombName+'</b> · 필살기 <b>'+selPlane.ult+'</b></div></article>'+
-  '</div><footer>'+button('endlessGo',reason==='start'?'34장 출격':stage+'장 출격','primary')+button('home','첫 화면')+'</footer></section>'
+  '</div><footer>'+button('endlessGo',bayGo(),'primary')+button(camp?.visit?'bayBack':'home',camp?.visit?'뒤로':'첫 화면')+'</footer></section>'
 }
 
 function pickRuleCandidates(){
@@ -9106,7 +9024,7 @@ function launchEndlessStage(skipIntro=false){
  if(ruleDue(stage)&&camp.rulePickedStage!==stage){
   openRuleSelect(false);return
  }
- camp.phase='flight';camp.stageCleared=false;camp.runStarted=true
+ camp.phase='flight';camp.stageCleared=false;camp.runStarted=true;camp.stageScore=score
  const keepScore=score,keepKills=kills,keepTime=stageTime
  reset();p.run=camp.runId;p.loaded=prevLoaded
  score=keepScore;kills=keepKills;stageTime=keepTime
@@ -9120,7 +9038,8 @@ function launchEndlessStage(skipIntro=false){
    p.hp=prevMaxHp===p.maxHp?clamp(prevHp,1,p.maxHp):clamp(Math.ceil(p.maxHp*prevHp/prevMaxHp),1,p.maxHp)
   }
  }else{
-  p.power=3;p.bombs=Math.min(5,D.bombs+1);p.continues=prevCont;p.spent=false
+  p.power=stage>85?5:3;p.bombs=Math.min(5,D.bombs+1) // 무한 모드는 화력을 다 갖추고 시작한다
+  p.continues=prevCont;p.spent=false
  }
  p.inv=2
  resetAct4Secondary();act4Debris=[];act4Storms=[]
@@ -9251,6 +9170,7 @@ function openStage84Sequence(startIdx=0){
 
 function proceedToEndlessStage(){
  if(!camp)return
+ if(stage===85&&camp.stage85RadioDone){finishDebris();return} // 068: 85장에서 이야기가 끝난다
  // Post-unlock swap hangar (45, 55, 65) merged with 5-stage swap so never double-pop
  if(camp.pendingUnlock){
   camp.pendingUnlock=null
@@ -9293,8 +9213,7 @@ function nextEndlessStage(){
  // Stage 85 -> Halo Core clear radio (e_halo 5/5) -> Stage 86 endless loop
  if(finished===85&&!camp.stage85RadioDone){
   camp.stage85RadioDone=true
-  stage=86
-  recordEndlessProgress(stage,score)
+  recordEndlessProgress(86,score) // 무한 모드가 열린다
   openEndlessCutin('stage85Radio',0)
   return
  }
@@ -9306,30 +9225,21 @@ function nextEndlessStage(){
 }
 
 function endlessResult(){
+ if(mode==='clear')return debrisResult()
  const prof=endlessProfile()
  const retry85=stage===85?button('endlessRetry85','85장 달무리 코어 다시 도전','primary'):''
  return '<div class="kicker">STAGE '+stage+' · '+P.name+' · '+difficultyName()+'</div>'+
-  '<h2>잔해 소탕 작전 종료</h2>'+
+  '<h2>'+(stage>85?'무한 모드':'잔해 소탕 작전')+' 종료</h2>'+
   '<strong class="score">'+fmt(score)+'</strong>'+rankLine()+
   '<p>도달 '+stage+'장 · 격추 '+kills+'대 · 그레이즈 '+(camp?.grazes||0)+'회<br>최고 도달 '+prof.bestStage+'장 · 최고 점수 '+fmt(prof.bestScore)+'</p>'+
   retry85+
-  button('endlessRetry','34장부터 다시 출격',retry85?'':'primary')+
+  button('endlessRetry',(stage>85?86:34)+'장부터 다시 출격',retry85?'':'primary')+
   button('home','첫 화면')
 }
 
 function endlessAction(name){
- if(name==='endless'){openEndlessMenu();return true}
- if(name==='endlessNew'){startEndlessNew(false);return true}
- if(name==='endlessNewAsk'){overlay='replaceEndless';refresh();return true}
- if(name==='endlessReplaceYes'){startEndlessNew(false);return true}
- if(name==='endlessFromFinal'){startEndlessNew(true);return true}
- if(name==='endlessRetry'){startEndlessNew(false);return true}
+ if(opsAction(name))return true
  if(name==='endlessRetry85'){p.continues++;stage=85;overlay='';launchEndlessStage(true);return true}
- if(name==='endlessAuto'){
-  const s=endlessRunBook().auto
-  if(validEndlessRun(s))playRun({part:4,id:s.orig,data:s})
-  return true
- }
  if(name==='endlessOrder'){
   chapter=[{directive:true,order:ENDLESS_ORDER}];scene=0;sceneTime=0;mode='story';storyReady=performance.now()+230;refresh();return true
  }
@@ -9345,7 +9255,7 @@ function endlessAction(name){
   const id=name.slice(3)
   if(!isEndlessCraftUnlocked(id)){
    const prof=endlessProfile()
-   tip(id==='e_halo'&&prof.haloEscaped?'달무리 코어를 추적 중이에요. 85장에서 회수할 수 있어요.':'아직 해금되지 않은 4부 기체예요.')
+   tip(id==='e_halo'&&prof.haloEscaped?'달무리 코어를 추적 중이에요. 85장에서 회수할 수 있어요.':'아직 얻지 못한 기체예요.')
    return true
   }
   if(act4AllCraftIds().includes(id)){
@@ -9358,12 +9268,13 @@ function endlessAction(name){
  }
  if(name==='endlessGo'){
   if(!camp)return true
-  if(!isEndlessCraftUnlocked(endlessHangarCraft)){
+  if(!bayStay()&&!isEndlessCraftUnlocked(endlessHangarCraft)){
    tip('해금되지 않은 기체로는 출격할 수 없어요.')
    return true
   }
   camp.orig=endlessHangarPilot;camp.craft=endlessHangarCraft;difficulty=endlessHangarDiff
   P=act4Plane(camp.craft,camp.orig)
+  if(camp.visit&&leaveVisit())return true
   if(camp.hangarReason==='swap')camp.swapDoneStage=stage
   launchEndlessStage(stage>34)
   return true
@@ -9373,6 +9284,148 @@ function endlessAction(name){
   return true
  }
  return false
+}
+
+</script>
+<script>
+// 068: 스토리 모드의 세 번째 작전(잔해 소탕, 34~85장)과 무한 모드(86장부터)의 메뉴, 격납고, 마무리.
+// endlessCore.js 바로 뒤에 읽는다. 전투는 그대로이고 들어가는 길과 저장 자리만 나눈다.
+const loopOpen=()=>endlessProfile().bestStage>85
+let carry=false // 결과 화면에서 점수와 화력을 그대로 들고 이어 가는 출격인가
+
+// 예전에는 34장부터가 모두 endless.run에 있었다. 85장까지의 판을 잔해 소탕 작전으로 한 번만 옮긴다
+function moveDebris(){
+ if(read('moved.068'))return
+ try{
+  const b=JSON.parse(read('endless.run'))
+  if(b?.auto&&b.auto.stage<=85){
+   if(!save('debris.run',JSON.stringify({version:1,auto:b.auto}),true))return
+   delete b.auto;save('endless.run',JSON.stringify(b))
+  }
+ }catch{}
+ save('moved.068','1')
+}
+
+const act4Auto=loop=>{const s=endlessRunBook(loop).auto;return validEndlessRun(s)?s:null}
+const act4Label=s=>s.stage+'장 · '+act4Plane(flyId(s.craft),s.orig).name
+function debrisMenu(){
+ const s=act4Auto(false),prof=endlessProfile(),done=s?.phase==='clear'
+ return '<h2>잔해 소탕 작전</h2><p>34장 잔해 해역부터 85장 달무리 코어까지.<br>최고 도달 <b>'+Math.min(85,prof.bestStage)+'장</b> · 얻은 기체 <b>'+prof.unlocked.length+'/5</b></p>'+
+  (done?button('debrisAuto','작전 완료 · 결과 보기','primary'):button(s?'debrisAuto':'endlessNew',s?'이어하기 · '+act4Label(s):'잔해 소탕 작전 출격','primary'))+
+  button('debrisBay','격납고')+(s?button('endlessNewAsk','새 작전 시작'):'')
+}
+function loopMenu(){
+ const s=act4Auto(true),prof=endlessProfile()
+ return '<h2>무한 모드</h2><p>86장부터 보스들이 끝없이 돌아와요.<br>최고 도달 <b>'+prof.bestStage+'장</b> · 최고 점수 <b>'+fmt(prof.loopBest)+'</b></p>'+
+  button(s?'endlessAuto':'loopNew',s?'이어하기 · '+act4Label(s):'무한 모드 출격','primary')+
+  button('loopBay','격납고')+(s?button('loopNewAsk','새로 시작'):'')
+}
+
+/* ---------- 격납고에 들르기 ---------- */
+// 저장을 건드리지 않고 연다. 기체나 조종사를 바꾸고 출격할 때만 판이 바뀐다
+function visitBay(loop){
+ const s=act4Auto(loop),from=s&&s.phase!=='clear'?JSON.parse(JSON.stringify(s)):null
+ if(!from){loop?startLoopNew(true):startEndlessNew(false,true);return}
+ if(from.phase==='hangar'){playRun({part:4,id:from.orig,data:from});return}
+ stopMotor();stopEffects();overlay='';replay=paused=false
+ camp=newEndlessCamp(from.orig,from.craft)
+ for(const k of Object.keys(camp))if(from[k]!==undefined)camp[k]=from[k]
+ camp.craft=flyId(camp.craft);camp.visit=from
+ P=act4Plane(camp.craft,camp.orig);difficulty=from.d;stage=from.stage;reset()
+ ;({p,score,kills,stageTime}=JSON.parse(JSON.stringify(from)))
+ openEndlessHangar('visit')
+}
+const bayMoved=()=>camp.visit&&camp.visit!==true&&(endlessHangarPilot!==camp.visit.orig||endlessHangarCraft!==flyId(camp.visit.craft))
+const bayStay=()=>!!camp.visit&&camp.visit!==true&&!bayMoved() // 그대로 이어 가는 출격
+function bayGo(){
+ if(!camp?.visit||camp.visit===true)return stage+'장 출격'
+ return bayStay()?'이어서 출격':stage+'장 처음부터 출격'
+}
+// 이어하던 판을 그대로 이어 가면 true. 새로 띄워야 하면 false
+function leaveVisit(){
+ const s=camp.visit,moved=bayMoved();camp.visit=null
+ if(s===true)return false
+ const fighting=s.phase==='flight'&&['wave','boss'].includes(s.mode)
+ if(moved&&!fighting){ // 이야기, 규칙 고르기, 전투가 끝난 자리는 기체만 바꿔 그 자리에서 잇는다
+  const max=Math.max(2,P.hp+[2,0,-1][s.d])
+  s.orig=camp.orig;s.craft=camp.craft
+  s.p.hp=s.p.hp>0?clamp(Math.ceil(max*s.p.hp/s.p.maxHp),1,max):s.p.hp;s.p.maxHp=max
+  if(s.secState)delete s.secState
+  s.secFx=[]
+ }
+ if(!moved||!fighting){s.savedAt=Date.now();putAuto(4,s.orig,s);playRun({part:4,id:s.orig,data:s});return true}
+ score=camp.stageScore??score // 장을 처음부터 다시 하므로 점수도 그때로 돌린다
+ items=[];camp.hangarReason='swap';camp.phase='hangar';camp.stageCleared=false
+ launchEndlessStage(true)
+ return true
+}
+function leaveBay(){
+ const loop=stage>85,open=()=>{overlay=loop?'endless':'debris';refresh()}
+ camp=null
+ if(loop)home();else setup()
+ const wait=()=>{if(mode===(loop?'title':'setup')&&!waiting)open();else if(['loading','hangar','title','setup'].includes(mode))setTimeout(wait,30)}
+ wait()
+}
+
+/* ---------- 무한 모드의 시작 ---------- */
+function startLoopNew(visit=false){
+ stopMotor();stopEffects();overlay='';replay=paused=false
+ endlessHangarPilot=chosen.id
+ endlessHangarCraft=isEndlessCraftUnlocked(chosen.id)?chosen.id:(act4AllCraftIds().find(isEndlessCraftUnlocked)||'swallow')
+ endlessHangarDiff=level
+ camp=newEndlessCamp(endlessHangarPilot,endlessHangarCraft)
+ afterStory();camp.visit=visit
+ P=act4Plane(camp.craft,camp.orig);difficulty=level;stage=86;reset();p.run=camp.runId
+ openEndlessHangar('start')
+}
+// 이야기를 마친 뒤의 상태. 34~85장에서만 나오는 장면을 다시 부르지 않는다
+function afterStory(){Object.assign(camp,{stage34IntroDone:true,stage84Done:true,trumanJoinedInRun:true,haloEscapedInRun:true,stage85RadioDone:true,stageCleared:false,pendingUnlock:null})}
+function carryLoop(){
+ overlay='';paused=false;stage=86;afterStory()
+ camp.runId=p.run=newRun();camp.phase='hangar'
+ recordEndlessProgress(stage,score)
+ proceedToEndlessStage()
+}
+
+/* ---------- 85장의 마무리 ---------- */
+function finishDebris(){
+ camp.pendingUnlock=null;camp.phase='clear';camp.stageCleared=false
+ wipe();mode='clear'
+ logRun('스토리 완료');saveEndlessRun()
+ releaseExcept([currentStage().sky]);refresh()
+}
+function debrisResult(){
+ return '<div class="kicker">STAGE 85 · '+P.name+' · '+difficultyName()+'</div><h2>잔해 소탕 작전 완료</h2>'+
+  '<strong class="score">'+fmt(score)+'</strong>'+rankLine()+
+  '<p>격추 '+kills+'대 · 비행 '+Math.floor(stageTime)+'초 · 이어하기 '+p.continues+'회</p>'+
+  '<div class="unlock-box"><h3>스토리 완료 · 무한 모드 해금</h3><p>지금의 기체와 점수 그대로 86장부터 끝없이 날 수 있어요.</p></div>'+
+  button('loopCarry','무한 모드로 이어서 출격','primary')+button('home','첫 화면')
+}
+
+function opsAction(name){
+ switch(name){
+  case 'act3':
+   if(!anyEndlessUnlocked()){tip('회수 작전의 33장을 마치면 열려요.');return true}
+   overlay='debris';break
+  case 'endless':
+   if(!loopOpen()){tip('스토리 모드의 85장을 마치면 무한 모드가 열려요.');return true}
+   overlay='endless';break
+  case 'debrisAuto':case 'endlessAuto':{const s=act4Auto(name==='endlessAuto');if(s)playRun({part:4,id:s.orig,data:s});return true}
+  case 'debrisBay':visitBay(false);return true
+  case 'loopBay':visitBay(true);return true
+  case 'bayBack':leaveBay();return true
+  case 'endlessNew':startEndlessNew(false);return true
+  case 'loopNew':startLoopNew();return true
+  case 'endlessNewAsk':carry=false;overlay='replaceEndless';break
+  case 'loopNewAsk':carry=false;overlay='replaceLoop';break
+  case 'endlessFromFinal':{const s=act4Auto(false);if(!s||s.phase==='clear'){startEndlessNew(true);return true}carry=true;overlay='replaceEndless';break}
+  case 'loopCarry':if(!act4Auto(true)){carryLoop();return true}carry=true;overlay='replaceLoop';break
+  case 'endlessReplaceYes':startEndlessNew(carry);return true
+  case 'loopReplaceYes':carry?carryLoop():startLoopNew();return true
+  case 'endlessRetry':stage>85?startLoopNew():startEndlessNew(false);return true
+  default:return false
+ }
+ refresh();return true
 }
 
 </script>
@@ -12737,7 +12790,7 @@ function turnPage(i){
 // 장면 이름 → 제목 줄. 갤러리와 이야기 화면이 함께 쓴다
 function endingInfo(id,lead){
  const pl=PLANES.find(q=>id.endsWith('_'+q.pilot.id)),craft=craftById(id)
- if(id.startsWith('end1_')){const e=endings[pl.pilot.id];return {tag:'1부 결말',title:e.title.split(' · ')[1],who:pl.pilot.name+' · '+pl.name,pic:pl.portrait,text:e.lines}}
+ if(id.startsWith('end1_')){const e=endings[pl.pilot.id];return {tag:'요격 작전 결말',title:e.title.split(' · ')[1],who:pl.pilot.name+' · '+pl.name,pic:pl.portrait,text:e.lines}}
  if(id.startsWith('end2_')){const e=EPILOGUES[pl.pilot.id];return {tag:'에필로그',title:e.title,who:pl.pilot.name+' · '+pl.name,pic:pl.portrait,text:e.text}}
  if(id==='end3_final')return {tag:'최종 엔딩',title:FINAL_ENDING.title,who:'새벽 편대',pic:original(lead||PLANES[0].id).portrait,text:FINAL_ENDING.text}
  if(craft)return {tag:'회수 기체 엔딩',title:craft.ending.title,who:craft.title+' '+craft.name,pic:artKey(id),text:craft.ending.text}
@@ -12762,7 +12815,7 @@ function endPanel(action,{skip=false,note='',kicker=''}={}){
 // 045: 엔딩 갤러리. endingScenes.js 뒤, main.js 앞에 읽는다. 새로 저장하는 값은 없다. 본 것은 지금까지의 저장에서 안다.
 let galTab='story',galPick={story:'',endless:'',bond:''},galTop=0
 const finalSeen=id=>!!finalBook(id).gallery?.final
-const lastEndless=()=>original(endlessRunBook().auto?.orig)||chosen
+const lastEndless=()=>original((endlessRunBook().auto||endlessRunBook(true).auto)?.orig)||chosen
 // 누가 이끈 편대인지: 지금 고른 조종사가 최종장을 끝냈으면 그 조종사
 const finalLead=()=>(finalSeen(chosen.id)?chosen:PLANES.find(q=>finalSeen(q.id))||PLANES[0]).id
 const josa=(w,a,b)=>w+((w.charCodeAt(w.length-1)-44032)%28?a:b)
@@ -12771,7 +12824,7 @@ function storyList(){
  return [
   ...PLANES.map(q=>item('end1_'+q.pilot.id,read('ending.'+q.id)==='1','스토리 모드 8장을 '+josa(q.pilot.name,'으로','로')+' 끝내면 열려요.',()=>chapterEnding(8,q).filter(s=>s.end))),
   ...CRAFTS.map(q=>item(q.id,gotCraft(q.id),'회수 작전에서 '+q.name+'의 세 구간을 마치면 열려요.')),
-  item('end3_final',PLANES.some(q=>finalSeen(q.id)),'최종장 33장에서 복제 공장을 무너뜨리면 열려요.',null,L),
+  item('end3_final',PLANES.some(q=>finalSeen(q.id)),'회수 작전 33장에서 복제 공장을 무너뜨리면 열려요.',null,L),
   ...PLANES.map(q=>item('end2_'+q.pilot.id,!!finalBook(q.id).gallery?.epilogue,'스토리 모드를 '+josa(q.pilot.name,'으로','로')+' 끝까지 마치면 열려요.'))
  ]
 }
@@ -12784,16 +12837,16 @@ function endlessList(){
  }
  const truman=endlessCraftById('e_truman')
  return [
-  radio('r_start','작전 개시',prof.directiveSeen||far>34||done,'무한 모드에서 작전 개시 무전을 들으면 열려요.',T.start,{bg:'act2_depths'}),
-  ...ENDLESS_BOSSES.map(b=>radio('r_'+b.id,b.name,far>=b.first,'무한 모드 '+b.first+'장까지 가면 열려요.',[
+  radio('r_start','작전 개시',prof.directiveSeen||far>34||done,'잔해 소탕 작전에서 작전 개시 무전을 들으면 열려요.',T.start,{bg:'act2_depths'}),
+  ...ENDLESS_BOSSES.map(b=>radio('r_'+b.id,b.name,far>=b.first,'잔해 소탕 작전 '+b.first+'장까지 가면 열려요.',[
    ...T.debut[b.id],[b.id==='truman'?'???':b.name+' · 신호',T.signal[b.id]],[pl.pilot.name,T.reply[b.id][pl.pilot.id]],
    ...(far>b.debut?[...(ACT4_STORY.final[b.debut]||[]),...(ACT4_STORY.down[b.debut]?[ACT4_STORY.down[b.debut]]:[])]:[]) // 결전까지 마쳤으면 그때의 무전도
   ],{bg:act4Sky(b.first),foe:b.craft})),
-  radio('r_listen','공장의 목소리',far>=83||done,'무한 모드 76·79·82장을 지나면 열려요.',[76,78,79,82,...(far>83||done?[83]:[])].flatMap(n=>ACT4_STORY.after[n]),{bg:'act3_core_depths',art:'act4_halo_core_base'}),
-  {id:'r_choice',title:'트루먼의 선택',seen:done,hint:far>=79?'무한 모드 84장에서 트루먼을 만나고 나면 열려요.':'무한 모드 84장을 마치면 열려요.',tag:'장면 다시 보기',who:'트루먼 · 달무리 코어',text:[T.guardSay[1]],show:{end:'guard',beat:3,lead:pl.id},
+  radio('r_listen','공장의 목소리',far>=83||done,'잔해 소탕 작전 76·79·82장을 지나면 열려요.',[76,78,79,82,...(far>83||done?[83]:[])].flatMap(n=>ACT4_STORY.after[n]),{bg:'act3_core_depths',art:'act4_halo_core_base'}),
+  {id:'r_choice',title:'트루먼의 선택',seen:done,hint:far>=79?'잔해 소탕 작전 84장에서 트루먼을 만나고 나면 열려요.':'잔해 소탕 작전 84장을 마치면 열려요.',tag:'장면 다시 보기',who:'트루먼 · 달무리 코어',text:[T.guardSay[1]],show:{end:'guard',beat:3,lead:pl.id},
    pages:()=>[['달무리 코어',T.guardGlow],T.hesitate[30][0],['관제탑',T.guardWarn],['트루먼',T.guardSay[0]],['트루먼',T.guardSay[1]]].map(([who,line],beat)=>({end:'guard',beat,lead:pl.id,title:'트루먼의 선택',kicker:'STAGE 84',who,line}))},
-  radio('r_end','작전 종료',done,'무한 모드 84장을 마치면 열려요.',[['트루먼',T.epilogue.truman],...T.epilogue.radio,[pl.pilot.name,T.epilogue.reply[pl.pilot.id]],...(far>85?ACT4_STORY.after[85]:[])],{bg:'midnight',foe:'e_truman'}),
-  {id:'e_truman',seen:done,hint:'무한 모드 84장을 마치면 열려요.',...endingInfo('e_truman'),show:endPage('e_truman'),pages:()=>[endPage('e_truman')]}
+  radio('r_end','작전 종료',done,'잔해 소탕 작전 84장을 마치면 열려요.',[['트루먼',T.epilogue.truman],...T.epilogue.radio,[pl.pilot.name,T.epilogue.reply[pl.pilot.id]],...(far>85?ACT4_STORY.after[85]:[])],{bg:'midnight',foe:'e_truman'}),
+  {id:'e_truman',seen:done,hint:'잔해 소탕 작전 84장을 마치면 열려요.',...endingInfo('e_truman'),show:endPage('e_truman'),pages:()=>[endPage('e_truman')]}
  ]
 }
 function bondList(){ // 리마스터에만 있는 네 무전
@@ -13012,7 +13065,7 @@ function refresh(){
   panel.innerHTML='<div class="chapter"><small>'+('0'+no)+'　/　'+(order?'지령서':intro?'출격 전':'저장된 무전')+'</small>'+(s.title||'')+'</div>'+button('skip',order?'닫기':'건너뛰기 »','skip flat')+
    '<section class="talk sheet" data-do="next"><b>'+s.who+'</b><p>'+s.line+'</p><footer><span>'+(scene+1)+'　/　'+chapter.length+'</span>'+button('next',action+'　▸')+'</footer></section>'
  }
- if((mode==='clear'||mode==='over')&&!['recovery','replace','final','replaceFinal','endless','rule','replaceEndless'].includes(overlay))overlay='result'
+ if((mode==='clear'||mode==='over')&&!['recovery','replace','debris','endless','rule','replaceEndless','replaceLoop'].includes(overlay))overlay='result'
  const page=mode==='hangar'?(isAct4()?endlessHangarMenu():isAct3()?finalHangarMenu():hangarMenu()):mode==='title'?titleMenu():mode==='pick'?pickMenu():mode==='daily'?dailyMenu():mode==='log'?logMenu():mode==='gallery'?galleryPage():mode==='setup'?setupMenu():''
  const scroll=ui.querySelector('.setup-body')?.scrollTop||0
  const setScroll=ui.querySelector('.set2')?.closest('.modal').scrollTop||0
@@ -13202,15 +13255,13 @@ function back(){
    else overlay=({slots:'records',hist:'records',guardLoad:'slots',pauseSlots:'pause',backup:'settings'})[overlay]||''
    refresh();return
   }
-  if(['endless','replaceEndless'].includes(overlay)){
-   overlay=overlay==='replaceEndless'?'endless':'';refresh();return
-  }
-  if(['final','replaceFinal'].includes(overlay)){
-   overlay=overlay==='replaceFinal'?'final':mode==='clear'?'result':'';refresh();return
+  if(['debris','endless','replaceEndless','replaceLoop'].includes(overlay)){
+   overlay=mode==='clear'?'result':({replaceEndless:'debris',replaceLoop:'endless'})[overlay]||'';refresh();return
   }
   overlay=overlay==='help'?'settings':paused?'pause':''
   refresh()
- }else if(mode==='daily'||mode==='log'||mode==='setup'&&setupFor==='attack')openPick()
+ }else if(mode==='hangar'&&camp?.visit)leaveBay()
+ else if(mode==='daily'||mode==='log'||mode==='setup'&&setupFor==='attack')openPick()
  else if(['pick','gallery','setup','hangar'].includes(mode))home()
  else if(reading())advance(true)
  else pause()
@@ -13249,8 +13300,8 @@ function action(name){
  if(recoveryAction(name))return
  if(finalAction(name))return
  if(endlessAction(name))return
- if(name==='endless'||name.startsWith('act')){
-  tip(({endless:anyEndlessUnlocked()?'무한 모드 해금 · 플레이 준비 중이에요.':'무한 모드는 준비 중이에요',act1:'1장 구름고래 → 8장 폭풍눈',act3:'최종장은 준비 중이에요'})[name])
+ if(name==='act1'){
+  tip('1장 구름고래 → 8장 폭풍눈')
  }else if(name==='setup'){blockUntil=now+220;setup();return}
  else if(['settings','help','records'].includes(name))overlay=name
  else if(name==='music'){musicOn=!musicOn;save('music',+musicOn);enableAudio();Music.refresh()}
@@ -13393,7 +13444,7 @@ function frame(now){
  flushPulse();music();if(!waiting)draw()
  requestAnimationFrame(frame)
 }
-moveOld();home();startTitleMusic();requestAnimationFrame(frame)
+moveOld();moveDebris();home();startTitleMusic();requestAnimationFrame(frame)
 
 </script>
 <script>
